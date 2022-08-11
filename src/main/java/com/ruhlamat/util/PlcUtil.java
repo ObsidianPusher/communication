@@ -1,0 +1,45 @@
+package com.ruhlamat.util;
+
+import com.ruhlamat.bean.ParameterBean;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Objects;
+
+/**
+ * 类 描 述：TODO
+ * <p>
+ * 项目名称：communcation
+ * 类 名 称：PlcUtil
+ * 创建时间：2022/8/10 13:47
+ *
+ * @author ：施凯
+ * 修改历史：Who When What ---------- ------------- -----------------------------------
+ * 施凯 2022/8/10 create
+ */
+@Slf4j
+public class PlcUtil {
+    public static Object typeConversion(ParameterBean parameterBean, byte[] buffer){
+        Object obj = null;
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int8:
+                obj = buffer[0];
+                break;
+            case Int16:
+            case Int32:
+                obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2Int(buffer,true):Utility.ByteArray2Int(buffer,false);
+                break;
+            case Float:
+                obj = Utility.ByteArray2Float(buffer);
+                break;
+            case String:
+                obj = new String(buffer);
+                break;
+            case Boolean:
+                obj = Utility.byteToBoolean(buffer,parameterBean.getBitNumber());
+                break;
+            default:
+                break;
+        }
+        return obj;
+    }
+}
