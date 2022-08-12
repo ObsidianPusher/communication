@@ -3,14 +3,12 @@ package com.ruhlamat.service.impl;
 import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.ModBus.ModbusTcpNet;
-import HslCommunication.Profinet.Siemens.SiemensS7Net;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCode;
 import com.ruhlamat.util.PlcUtil;
-import com.ruhlamat.util.Utility;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -37,13 +35,15 @@ public class ModbusServiceImpl  implements PlcService {
         modbusTcpNet.setIpAddress(plcBean.getIp());
         modbusTcpNet.setPort(plcBean.getPort());
         modbusTcpNet.setStation(plcBean.getStation());
+        modbusTcpNet.ConnectServer();
         return modbusTcpNet;
     }
 
     @Override
     public Object reconnectionPlc(Object client) {
         if (client instanceof ModbusTcpNet){
-            return ((ModbusTcpNet) client);
+            ((ModbusTcpNet) client).ConnectServer();
+            return client;
         }else {
             log.error("not modbusTcpNet client");
             return null;
