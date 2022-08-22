@@ -4,7 +4,7 @@ import HslCommunication.Core.Types.OperateResult;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.service.PlcService;
-import com.ruhlamat.util.PlcServiceCode;
+import com.ruhlamat.util.PlcServiceCodeEnum;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -48,7 +48,7 @@ public class TestServiceImpl implements PlcService {
     }
 
     @Override
-    public PlcServiceCode getCode() {
-        return PlcServiceCode.MELSEC;
+    public String getCode() {
+        return PlcServiceCodeEnum.MELSEC.protocolName();
     }
 }

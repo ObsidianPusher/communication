@@ -22,7 +22,7 @@ import java.util.Map;
  */
 @Component
 public class PlcServiceFactory implements ApplicationContextAware {
-    private static Map<PlcServiceCode,PlcService> plcServiceMap;
+    private static Map<String,PlcService> plcServiceMap;
 
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
@@ -31,7 +31,7 @@ public class PlcServiceFactory implements ApplicationContextAware {
         map.forEach((key,value) -> plcServiceMap.put(value.getCode(),value));
     }
 
-    public static <T extends PlcService> T getPlcServiceBean(PlcServiceCode plcServiceCode){
-        return (T) plcServiceMap.get(plcServiceCode);
+    public static <T extends PlcService> T getPlcServiceBean(String protocolName){
+        return (T) plcServiceMap.get(protocolName);
     }
 }

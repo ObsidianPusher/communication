@@ -18,7 +18,14 @@ import lombok.ToString;
 @ToString
 public class ParameterBean {
     private String name;
-    private Integer startAddress;
+    /**
+     * snap7
+     */
+    private Integer snap7StartAddress;
+    /**
+     * modbus
+     */
+    private Integer modbusStartAddress;
     private Integer dbAddress;
     private Integer dataType;
     private Integer size;
@@ -27,4 +34,12 @@ public class ParameterBean {
     private Integer isBigEndian;
     private Object value;
     private String machineNumber;
+
+    /**
+     * melsec所需参数
+     */
+    private String address;
+    private Integer dataTypeId;
+    private Integer machineId;
+
 }

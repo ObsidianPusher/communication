@@ -1,12 +1,10 @@
 package com.ruhlamat.test;
 
 import com.ruhlamat.service.PlcService;
-import com.ruhlamat.util.PlcServiceCode;
+import com.ruhlamat.util.PlcServiceCodeEnum;
 import com.ruhlamat.util.PlcServiceFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import javax.annotation.Resource;
 
 /**
  * 类 描 述：TODO
@@ -24,7 +22,7 @@ public class TestController {
 
     @GetMapping("test")
     public void test(){
-        PlcService plcService = PlcServiceFactory.getPlcServiceBean(PlcServiceCode.MELSEC);
+        PlcService plcService = PlcServiceFactory.getPlcServiceBean(PlcServiceCodeEnum.MELSEC.protocolName());
         plcService.reconnectionPlc("test");
     }
 

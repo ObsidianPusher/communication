@@ -42,4 +42,34 @@ public class PlcUtil {
         }
         return obj;
     }
+
+
+    public static Object modbusTypeConversion(ParameterBean parameterBean, byte[] buffer){
+        Object obj = null;
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int8:
+                obj = Utility.ByteArray2Int(buffer,true);
+                break;
+            case Int16:
+            case Int32:
+                buffer = Utility.isBigEnding(buffer,true);
+                obj = Utility.ByteArray2Int(buffer,false);
+                break;
+            case Float:
+                buffer = Utility.isBigEnding(buffer,true);
+                buffer = Utility.isBigEndingByte(buffer,true);
+                obj = Utility.ByteArray2Float(buffer);
+                break;
+            case String:
+                buffer = Utility.isBigEnding(buffer,true);
+                obj = new String(buffer);
+                break;
+            case Boolean:
+                obj = Utility.byteToBoolean(buffer,parameterBean.getBitNumber());
+                break;
+            default:
+                break;
+        }
+        return obj;
+    }
 }

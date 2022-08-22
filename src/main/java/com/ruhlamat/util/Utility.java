@@ -33,6 +33,19 @@ public class Utility {
         return (tmp == 0) ? false : true;
     }
 
+    /**
+     * 将boolean转成byte[]
+     * @param b
+     * @return ary
+     */
+    public static byte[] booleanToByteArray(boolean b) {
+        if (b){
+            return new byte[]{0,1};
+        }else {
+            return new byte[]{1,0};
+        }
+    }
+
 
     /**
      * int转为byteArray
@@ -109,6 +122,29 @@ public class Utility {
         return ByteBuffer.wrap(data, 0, 4).getInt();
     }
 
+    /**
+     * modbus高低位转换，获取字符串长度 如果为奇数则加1返回，偶数原样返回
+     * @param ary
+     * @param big
+     * @return
+     */
+    public static int lengthDeal(byte[] ary,boolean big) {
+        int length = ByteArray2Int(ary,big);
+        return parityProcessing(length);
+    }
+
+    /**
+     * 如果为奇数则加1返回，偶数原样返回
+     * @param length
+     * @return
+     */
+    public static int parityProcessing(int length){
+        if (length % 2 == 0){
+            return length;
+        }else {
+            return length + 1;
+        }
+    }
 
     /**
      * 将float转成byte[]

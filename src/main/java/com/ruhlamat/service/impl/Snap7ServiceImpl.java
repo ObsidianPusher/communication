@@ -8,12 +8,13 @@ import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
-import com.ruhlamat.util.PlcServiceCode;
+import com.ruhlamat.util.PlcServiceCodeEnum;
 import com.ruhlamat.util.PlcUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 /**
@@ -72,10 +73,10 @@ public class Snap7ServiceImpl implements PlcService {
     public Map<String, Object> readDataFromPlc(Object client, List<ParameterBean> parameterBeanList) {
         if (client instanceof SiemensS7Net){
             // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
-            parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getStartAddress));
-            Integer startAddress = parameterBeanList.get(0).getStartAddress();
+            parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getSnap7StartAddress));
+            Integer startAddress = parameterBeanList.get(0).getSnap7StartAddress();
             ParameterBean lastBean = parameterBeanList.get(parameterBeanList.size() - 1);
-            int size = lastBean.getStartAddress() + lastBean.getSize() - startAddress;
+            int size = lastBean.getSnap7StartAddress() + lastBean.getSize() - startAddress;
             SiemensS7Net siemensS7Net = (SiemensS7Net) client;
             // 调用siemensS7Net协议读取信息
             OperateResultExOne<byte[]> read = siemensS7Net.Read("DB" + lastBean.getDbAddress() + ".DBB" + startAddress, (short) Integer.parseInt(Integer.toString(size)));
@@ -88,6 +89,8 @@ public class Snap7ServiceImpl implements PlcService {
             }else {
                 log.error("SiemensS7Net read error :" + read.Message + " dbAddress : " + lastBean.getDbAddress() + " plc ip :" + siemensS7Net.getIpAddress());
             }
+        }else {
+            log.error("not siemensS7Net client");
         }
         return null;
     }
@@ -103,7 +106,7 @@ public class Snap7ServiceImpl implements PlcService {
         Map<String,Object> resultMap = new HashMap<>();
         for (ParameterBean parameterBean : parameterBeanList){
             // 遍历parameterBeanList，将获取来的参数进行处理
-            int start = parameterBean.getStartAddress() - startAddress;
+            int start = parameterBean.getSnap7StartAddress() - startAddress;
             Object value;
             // 数据类型 string类型
             if (parameterBean.getDataType().equals(DataTypeEnum.String.getValue())){
@@ -123,8 +126,8 @@ public class Snap7ServiceImpl implements PlcService {
             }
             // 如果为float 则四舍五入
             if (value instanceof Float && parameterBean.getMachineNumber() != null){
-                BigDecimal bigDecimal = new BigDecimal((float) value);
-                value = bigDecimal.setScale(parameterBean.getMaxDecimal(),BigDecimal.ROUND_HALF_UP).floatValue();
+                BigDecimal bigDecimal = BigDecimal.valueOf((float) value);
+                value = bigDecimal.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
             }
             // 如果为string 移除 空格
             if (value instanceof String){
@@ -156,8 +159,8 @@ public class Snap7ServiceImpl implements PlcService {
     }
 
     @Override
-    public PlcServiceCode getCode() {
-        return PlcServiceCode.SNAP7;
+    public String getCode() {
+        return PlcServiceCodeEnum.SNAP7.protocolName();
     }
 
     /**
@@ -172,27 +175,27 @@ public class Snap7ServiceImpl implements PlcService {
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
             case Int16:
-                dbAddress = dbAddress + ".DBW" + parameterBean.getStartAddress() + "." + parameterBean.getSize();
+                dbAddress = dbAddress + ".DBW" + parameterBean.getSnap7StartAddress() + "." + parameterBean.getSize();
                 result = siemensS7Net.Write(dbAddress, Short.parseShort(parameterBean.getValue().toString()));
                 break;
             case Int32:
                 result = siemensS7Net.Write(dbAddress,Integer.parseInt(parameterBean.getValue().toString()));
                 break;
             case Float:
-                dbAddress = dbAddress + ".DBD" + parameterBean.getStartAddress() + "." + parameterBean.getSize();
+                dbAddress = dbAddress + ".DBD" + parameterBean.getSnap7StartAddress() + "." + parameterBean.getSize();
                 result = siemensS7Net.Write(dbAddress,Float.parseFloat(parameterBean.getValue().toString()));
                 break;
             case String:
-                String size = dbAddress + ".DBW" + parameterBean.getStartAddress() + ".0";
+                String size = dbAddress + ".DBW" + parameterBean.getSnap7StartAddress() + ".0";
                 int length = parameterBean.getValue().toString().length();
                 siemensS7Net.Write(size,length);
                 if (length > 0){
-                    dbAddress = dbAddress + ".DBB" + parameterBean.getStartAddress() + ".2";
+                    dbAddress = dbAddress + ".DBB" + parameterBean.getSnap7StartAddress() + ".2";
                     result = siemensS7Net.Write(dbAddress,parameterBean.getValue().toString());
                 }
                 break;
             case Boolean:
-                dbAddress = dbAddress + ".DBX" + parameterBean.getStartAddress() + "." + parameterBean.getSize();
+                dbAddress = dbAddress + ".DBX" + parameterBean.getSnap7StartAddress() + "." + parameterBean.getSize();
                 boolean boolValue = Objects.equals(parameterBean.getValue(), 1);
                 byte[] buffer = new byte[1];
                 if (boolValue){

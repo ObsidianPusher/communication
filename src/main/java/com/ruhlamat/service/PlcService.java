@@ -3,7 +3,7 @@ package com.ruhlamat.service;
 import HslCommunication.Core.Types.OperateResult;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
-import com.ruhlamat.util.PlcServiceCode;
+import com.ruhlamat.util.PlcServiceCodeEnum;
 
 import java.util.List;
 import java.util.Map;
@@ -46,5 +46,5 @@ public interface PlcService {
      * 对应通讯协议code snap7 melsec modbus
      * @return
      */
-    PlcServiceCode getCode();
+    String getCode();
 }

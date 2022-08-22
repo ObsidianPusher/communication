@@ -7,12 +7,15 @@ import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
-import com.ruhlamat.util.PlcServiceCode;
+import com.ruhlamat.util.PlcServiceCodeEnum;
 import com.ruhlamat.util.PlcUtil;
+import com.ruhlamat.util.Utility;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -35,7 +38,7 @@ public class ModbusServiceImpl  implements PlcService {
         modbusTcpNet.setIpAddress(plcBean.getIp());
         modbusTcpNet.setPort(plcBean.getPort());
         modbusTcpNet.setStation(plcBean.getStation());
-        modbusTcpNet.ConnectServer();
+        OperateResult result = modbusTcpNet.ConnectServer();
         return modbusTcpNet;
     }
 
@@ -54,10 +57,10 @@ public class ModbusServiceImpl  implements PlcService {
     public Map<String, Object> readDataFromPlc(Object client, List<ParameterBean> parameterBeanList) {
         if (client instanceof ModbusTcpNet){
             // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
-            parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getStartAddress));
-            Integer startAddress = parameterBeanList.get(0).getStartAddress();
+            parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getModbusStartAddress));
+            Integer startAddress = parameterBeanList.get(0).getModbusStartAddress();
             ParameterBean lastBean = parameterBeanList.get(parameterBeanList.size() - 1);
-            int size = lastBean.getStartAddress() + lastBean.getSize() - startAddress;
+            int size = lastBean.getModbusStartAddress() + lastBean.getSize() - startAddress;
             ModbusTcpNet modbusTcpNet = (ModbusTcpNet) client;
             // 调用modbus协议读取信息
             OperateResultExOne<byte[]> read = modbusTcpNet.Read(String.valueOf(startAddress), (short) Integer.parseInt(String.valueOf(size)));
@@ -70,6 +73,8 @@ public class ModbusServiceImpl  implements PlcService {
             }else {
                 log.error("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
             }
+        }else {
+            log.error("not modbusTcpNet client");
         }
         return null;
     }
@@ -83,29 +88,37 @@ public class ModbusServiceImpl  implements PlcService {
      */
     private Map<String, Object> readPlc(List<ParameterBean> parameterBeanList, byte[] content, Integer startAddress) {
         Map<String,Object> resultMap = new HashMap<>();
-        // todo 高低位互换？ 获取的批量数据进行高低位互换 or 将参数分割完之后再高低位互换
         // 遍历parameterBeanList，将获取来的参数进行处理
         for (ParameterBean parameterBean : parameterBeanList){
-            int start = parameterBean.getStartAddress() - startAddress;
+            int start = (parameterBean.getModbusStartAddress() - startAddress) * 2;
             Object value;
             if (parameterBean.getDataType().equals(DataTypeEnum.String.getValue())){
-                byte[] buffer = Arrays.copyOfRange(content, start + 1,start + 2);
-                ParameterBean length = new ParameterBean();
-                length.setDataType(3);
-                int strLength = Integer.parseInt(PlcUtil.typeConversion(length,buffer).toString());
+                // content中 第一位是全量长度 第二位是实际长度
+                byte[] lengthBuffer = Arrays.copyOfRange(content, start + 1,start + 2);
+                // 长度处理 奇数需要加一 进行高低位置换
+                int strLength = Utility.lengthDeal(lengthBuffer,true);
                 if (strLength == 0){
                     value = "";
                 }else {
-                    byte[] str = Arrays.copyOfRange(content, start + 2, start + 2 + strLength);
-                    value = PlcUtil.typeConversion(parameterBean,str);
+                    // 处理字符串
+                    byte[] buffer = Arrays.copyOfRange(content, start + 2, start + 2 + strLength);
+                    value =  PlcUtil.modbusTypeConversion(parameterBean, buffer);
                 }
+            }else if (parameterBean.getDataType().equals(DataTypeEnum.Int32.getValue())){
+                // todo?
+                // 长度处理 奇数需要加一 进行高低位置换
+                int size = Utility.parityProcessing(parameterBean.getSize());
+                byte[] buffer = Arrays.copyOfRange(content, start, start + (size * 2));
+                value = PlcUtil.modbusTypeConversion(parameterBean,buffer);
             }else {
-                byte[] buffer = Arrays.copyOfRange(content, start, start + parameterBean.getSize());
-                value = PlcUtil.typeConversion(parameterBean,buffer);
+                // 长度处理 奇数需要加一 进行高低位置换
+                int size = Utility.parityProcessing(parameterBean.getSize());
+                byte[] buffer = Arrays.copyOfRange(content, start, start + size);
+                value = PlcUtil.modbusTypeConversion(parameterBean,buffer);
             }
             if (value instanceof Float && parameterBean.getMachineNumber() != null){
-                BigDecimal bigDecimal = new BigDecimal((float) value);
-                value = bigDecimal.setScale(parameterBean.getMaxDecimal(),BigDecimal.ROUND_HALF_UP).floatValue();
+                BigDecimal bigDecimal = BigDecimal.valueOf((float) value);
+                value = bigDecimal.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
             }
             if (value instanceof String){
                 value = value.toString().replaceAll("\u0000","").trim();
@@ -118,13 +131,61 @@ public class ModbusServiceImpl  implements PlcService {
     @Override
     public OperateResult writeDataToPlc(Object client, ParameterBean parameterBean) {
         if (client instanceof ModbusTcpNet){
-
+            OperateResult result = new OperateResult();
+            ModbusTcpNet modbusTcpNet = (ModbusTcpNet) client;
+            String address = String.valueOf(parameterBean.getModbusStartAddress());
+            switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+                case Int8:
+                case Int16:
+                    result = modbusTcpNet.Write(address, Short.parseShort(parameterBean.getValue().toString()));
+                    break;
+                case Int32:
+                    int int32Value = Integer.parseInt(String.valueOf(parameterBean.getValue()));
+                    byte[] int32Bytes = Utility.intToByteArr(int32Value,false);
+                    int32Bytes = Utility.isBigEnding(int32Bytes,true);
+                    result = modbusTcpNet.Write(address, int32Bytes);
+                    break;
+                case Float:
+                    float floatValue = Float.parseFloat(String.valueOf(parameterBean.getValue()));
+                    byte[] floatBytes = Utility.Float2ByteArray(floatValue);
+                    floatBytes = Utility.isBigEnding(floatBytes, true);
+                    floatBytes = Utility.isBigEndingByte(floatBytes, true);
+                    result = modbusTcpNet.Write(address, floatBytes);
+                    break;
+                case String:
+                    String stringValue = String.valueOf(parameterBean.getValue());
+                    byte[] writeStringBytes = stringValue.getBytes(StandardCharsets.UTF_8);
+                    modbusTcpNet.Write(address, Utility.isBigEnding(writeStringBytes,true));
+                    break;
+                case Boolean:
+                    boolean booleanValue = (boolean) parameterBean.getValue();
+                    result = modbusTcpNet.Write(address, Utility.booleanToByteArray(booleanValue));
+                default:
+                    break;
+            }
+            return result;
+        }else {
+                log.error("not modbusTcpNet client");
         }
         return null;
     }
 
     @Override
-    public PlcServiceCode getCode() {
-        return PlcServiceCode.MODBUS;
+    public String getCode() {
+        return PlcServiceCodeEnum.MODBUS.protocolName();
+    }
+
+    public static void main(String[] args) {
+//        int int32Value = 1234;
+//        byte[] int32Bytes = Utility.intToByteArr(int32Value,false);
+//        int32Bytes = Utility.isBigEnding(int32Bytes,true);
+//        System.out.println(int32Bytes);
+
+        byte[] int32Byte = new byte[]{4,-46};
+
+        int32Byte = Utility.isBigEnding(int32Byte, true);
+        Object obj = Utility.ByteArray2Int(int32Byte, false);
+        System.out.println(obj);
+
     }
 }
