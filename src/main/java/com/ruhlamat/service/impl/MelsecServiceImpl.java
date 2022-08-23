@@ -1,15 +1,21 @@
 package com.ruhlamat.service.impl;
 
 import HslCommunication.Core.Types.OperateResult;
+import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.Profinet.Melsec.MelsecMcNet;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.bean.ReadBean;
+import com.ruhlamat.bean.ReadDataFromPlcBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.PlcServiceCodeEnum;
+import com.ruhlamat.util.PlcUtil;
+import com.ruhlamat.util.Utility;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 /**
@@ -27,14 +33,25 @@ import java.util.*;
 @Slf4j
 public class MelsecServiceImpl  implements PlcService {
 
-
+    private static final String STRING = "String";
+    private static final String OTHER = "Other";
+    private static final Integer MAX = 950;
 
     @Override
     public Object connectionPlc(PlcBean plcBean) {
         MelsecMcNet melsecMcNet = new MelsecMcNet();
         melsecMcNet.setIpAddress(plcBean.getIp());
         melsecMcNet.setPort(plcBean.getPort());
-        melsecMcNet.ConnectServer();
+        OperateResult result = melsecMcNet.ConnectServer();
+        if (!result.IsSuccess){
+            log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            connectionPlc(plcBean);
+        }
         return melsecMcNet;
     }
 
@@ -50,72 +67,110 @@ public class MelsecServiceImpl  implements PlcService {
     }
 
     @Override
-    public Map<String, Object> readDataFromPlc(Object client, List<ParameterBean> parameterBeanList) {
-        Map<String,Object> resultMap = new HashMap<>();
-//        for (String key : stringReadBeanMap.keySet()){
-//            ReadBean readBean = stringReadBeanMap.get(key);
-//            List<String> tagsList = readBean.getTagsList();
-//            List<Short> numberList = readBean.getNumberList();
-//            List<ParameterBean> dbAddressValue = readBean.getDbAddressValue();
-//            if (Objects.equals(key,OTHER)){
-//                short[] numbers = new short[numberList.size()];
-//                for (int i=0;i<numberList.size();i++){
-//                    numbers[i] = numberList.get(i);
-//                }
-//                readOtherTag(tagsList,numbers,numberList,dbAddressValue,resultMap,readFlag);
-//            }else {
-//                int max = 0;
-//                short[] numbers = {};
-//                String[] tags = {};
-//                List<ParameterBean> list = new ArrayList<>();
-//                for (int i=0;i<numberList.size();i++){
-//                    max += numberList.get(i);
-//                    if (max > MAX){
-//                        numbers = CommonUtil.addShort(numbers,numberList.get(i));
-//                        tags = CommonUtil.addString(tags,tagsList.get(i));
-//                        list.add(dbAddressValue.get(i));
-//                        readStringTag(tags,numbers,list,resultMap,readFlag);
-//                        max = 0;
-//                        list = new ArrayList<>();
-//                    }
-//                }
-//            }
-//        }
-        return resultMap;
+    public Map<String, Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
+        Object client = readDataFromPlcBean.getClient();
+        Map<String,ReadBean> melsecReadMap = readDataFromPlcBean.getMelsecReadMap();
+        if (client instanceof MelsecMcNet){
+            MelsecMcNet melsecMcNet = (MelsecMcNet) client;
+            Map<String,Object> resultMap = new HashMap<>();
+            for (String key : melsecReadMap.keySet()){
+                ReadBean readBean = melsecReadMap.get(key);
+                List<String> tagsList = readBean.getTagsList();
+                List<Short> numberList = readBean.getNumberList();
+                List<ParameterBean> dbAddressValue = readBean.getDbAddressValue();
+                if (Objects.equals(key,OTHER)){
+                    short[] numbers = new short[numberList.size()];
+                    for (int i=0;i<numberList.size();i++){
+                        numbers[i] = numberList.get(i);
+                    }
+                    readOtherTag(melsecMcNet, tagsList,numbers,numberList,dbAddressValue,resultMap);
+                }else {
+                    int max = 0;
+                    short[] numbers = {};
+                    String[] tags = {};
+                    List<ParameterBean> list = new ArrayList<>();
+                    for (int i=0;i<numberList.size();i++){
+                        max += numberList.get(i);
+                        if (max > MAX){
+                            numbers = Utility.addShort(numbers,numberList.get(i));
+                            tags = Utility.addString(tags,tagsList.get(i));
+                            list.add(dbAddressValue.get(i));
+                            readStringTag(melsecMcNet, tags,numbers,list,resultMap);
+                            max = 0;
+                            list = new ArrayList<>();
+                        }
+                    }
+                }
+            }
+            return resultMap;
+        }else {
+            log.error("not melsecMcNet client");
+            return null;
+        }
     }
 
-    private Map<String, Object> readData(Map<String, ReadBean> stringReadBeanMap, boolean readFlag) {
-        Map<String,Object> resultMap = new HashMap<>();
-//        for (String key : stringReadBeanMap.keySet()){
-//            ReadBean readBean = stringReadBeanMap.get(key);
-//            List<String> tagsList = readBean.getTagsList();
-//            List<Short> numberList = readBean.getNumberList();
-//            List<ParameterBean> dbAddressValue = readBean.getDbAddressValue();
-//            if (Objects.equals(key,OTHER)){
-//                short[] numbers = new short[numberList.size()];
-//                for (int i=0;i<numberList.size();i++){
-//                    numbers[i] = numberList.get(i);
-//                }
-//                readOtherTag(tagsList,numbers,numberList,dbAddressValue,resultMap,readFlag);
-//            }else {
-//                int max = 0;
-//                short[] numbers = {};
-//                String[] tags = {};
-//                List<ParameterBean> list = new ArrayList<>();
-//                for (int i=0;i<numberList.size();i++){
-//                    max += numberList.get(i);
-//                    if (max > MAX){
-//                        numbers = CommonUtil.addShort(numbers,numberList.get(i));
-//                        tags = CommonUtil.addString(tags,tagsList.get(i));
-//                        list.add(dbAddressValue.get(i));
-//                        readStringTag(tags,numbers,list,resultMap,readFlag);
-//                        max = 0;
-//                        list = new ArrayList<>();
-//                    }
-//                }
-//            }
-//        }
-        return resultMap;
+    /**
+     * 读string tag
+     * @param melsecMcNet
+     * @param tags
+     * @param numbers
+     * @param list
+     * @param resultMap
+     */
+    private void readStringTag(MelsecMcNet melsecMcNet, String[] tags, short[] numbers, List<ParameterBean> list, Map<String, Object> resultMap) {
+        OperateResultExOne<byte[]> operateResultExOne = melsecMcNet.ReadRandom(tags, numbers);
+        if (operateResultExOne.IsSuccess){
+            byte[] buffer = operateResultExOne.Content;
+            int start = 0;
+            for (int i=0;i<numbers.length;i++){
+                int length = numbers[i];
+                byte[] bytes = new byte[length];
+                System.arraycopy(buffer,start,bytes,0,length);
+                start += length;
+                ParameterBean parameterBean = list.get(i);
+                Object value = PlcUtil.typeConversion(parameterBean,bytes);
+                value = value.toString().replaceAll("\u0000", "").trim();
+                resultMap.put(parameterBean.getName(),value);
+            }
+        }else {
+            log.error("read error :" + operateResultExOne.Message);
+        }
+    }
+
+    /**
+     * 读 其他 tag
+     * @param tagsList
+     * @param numbers
+     * @param numberList
+     * @param dbAddressValue
+     * @param resultMap
+     */
+    private void readOtherTag(MelsecMcNet melsecMcNet, List<String> tagsList, short[] numbers, List<Short> numberList, List<ParameterBean> dbAddressValue, Map<String, Object> resultMap) {
+        OperateResultExOne<byte[]> operateResultExOne = melsecMcNet.ReadRandom(tagsList.toArray(new String[0]), numbers);
+        try {
+            Thread.sleep(10);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        if (operateResultExOne.IsSuccess){
+            byte[] buffer = operateResultExOne.Content;
+            int start = 0;
+            for (int i=0;i<numberList.size();i++){
+                int length = numberList.get(i) * 2;
+                byte[] bytes = new byte[length];
+                System.arraycopy(buffer,start,bytes,0,length);
+                start += length;
+                ParameterBean parameterBean = dbAddressValue.get(i);
+                Object value = PlcUtil.typeConversion(parameterBean, bytes);
+                if (value instanceof Float && parameterBean.getMaxDecimal() != null) {
+                    BigDecimal b = BigDecimal.valueOf((double) (Float) value);
+                    value = b.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
+                }
+                resultMap.put(parameterBean.getName(),value);
+            }
+        }else {
+            log.error("read error:" + operateResultExOne.Message);
+        }
     }
 
     @Override

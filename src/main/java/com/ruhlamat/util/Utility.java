@@ -262,4 +262,34 @@ public class Utility {
             return result;
         }
     }
+
+    /**
+     * 数组添加元素
+     * @param arr
+     * @param elements
+     * @return
+     */
+    public static short[] addShort(short[] arr,short... elements){
+        short[] tempArr = new short[arr.length + elements.length];
+        System.arraycopy(arr,0,tempArr,0,arr.length);
+        for (int i=0;i<elements.length;i++){
+            tempArr[arr.length + i] = elements[i];
+        }
+        return tempArr;
+    }
+
+    /**
+     * 数组添加元素
+     * @param arr
+     * @param elements
+     * @return
+     */
+    public static String[] addString(String[] arr,String... elements){
+        String[] tempArr = new String[arr.length + elements.length];
+        System.arraycopy(arr,0,tempArr,0,arr.length);
+        for (int i=0;i<elements.length;i++){
+            tempArr[arr.length + i] = elements[i];
+        }
+        return tempArr;
+    }
 }

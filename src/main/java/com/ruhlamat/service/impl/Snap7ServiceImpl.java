@@ -6,6 +6,7 @@ import HslCommunication.Profinet.Siemens.SiemensPLCS;
 import HslCommunication.Profinet.Siemens.SiemensS7Net;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
+import com.ruhlamat.bean.ReadDataFromPlcBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
@@ -43,7 +44,16 @@ public class Snap7ServiceImpl implements PlcService {
         siemensS7Net.setIpAddress(plcBean.getIp());
         siemensS7Net.setSlot(plcBean.getSlot());
         siemensS7Net.setRack(plcBean.getRack());
-        siemensS7Net.ConnectServer();
+        OperateResult result = siemensS7Net.ConnectServer();
+        if (!result.IsSuccess){
+            log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            connectionPlc(plcBean);
+        }
         return siemensS7Net;
     }
 
@@ -65,12 +75,13 @@ public class Snap7ServiceImpl implements PlcService {
 
     /**
      * 读取plc参数
-     * @param client
-     * @param parameterBeanList
+     * @param readDataFromPlcBean
      * @return
      */
     @Override
-    public Map<String, Object> readDataFromPlc(Object client, List<ParameterBean> parameterBeanList) {
+    public Map<String, Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
+        Object client = readDataFromPlcBean.getClient();
+        List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
         if (client instanceof SiemensS7Net){
             // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
             parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getSnap7StartAddress));

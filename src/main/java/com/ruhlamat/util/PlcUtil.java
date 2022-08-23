@@ -3,6 +3,7 @@ package com.ruhlamat.util;
 import com.ruhlamat.bean.ParameterBean;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -57,7 +58,7 @@ public class PlcUtil {
      * @param buffer
      * @return
      */
-    public static Object modbusTypeConversion(ParameterBean parameterBean, byte[] buffer){
+    public static Object modbusTypeConversion(ParameterBean parameterBean, byte[] buffer, int strLength){
         Object obj = null;
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
@@ -75,6 +76,7 @@ public class PlcUtil {
                 break;
             case String:
                 buffer = Utility.isBigEnding(buffer,true);
+                buffer = Arrays.copyOfRange(buffer, 0, strLength);
                 obj = new String(buffer);
                 break;
             case Boolean:

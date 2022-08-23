@@ -3,6 +3,7 @@ package com.ruhlamat.service.impl;
 import HslCommunication.Core.Types.OperateResult;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
+import com.ruhlamat.bean.ReadDataFromPlcBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.PlcServiceCodeEnum;
 import org.springframework.stereotype.Service;
@@ -36,7 +37,7 @@ public class TestServiceImpl implements PlcService {
     }
 
     @Override
-    public Map<String, Object> readDataFromPlc(Object client, List<ParameterBean> parameterBeanList) {
+    public Map<String, Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
         System.out.println("test");
         return null;
     }

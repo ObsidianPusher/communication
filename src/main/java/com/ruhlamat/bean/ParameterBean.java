@@ -42,4 +42,6 @@ public class ParameterBean {
     private Integer dataTypeId;
     private Integer machineId;
 
+
+
 }

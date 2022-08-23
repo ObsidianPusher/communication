@@ -5,6 +5,7 @@ import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.ModBus.ModbusTcpNet;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
+import com.ruhlamat.bean.ReadDataFromPlcBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
@@ -39,6 +40,15 @@ public class ModbusServiceImpl  implements PlcService {
         modbusTcpNet.setPort(plcBean.getPort());
         modbusTcpNet.setStation(plcBean.getStation());
         OperateResult result = modbusTcpNet.ConnectServer();
+        if (!result.IsSuccess){
+            log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            connectionPlc(plcBean);
+        }
         return modbusTcpNet;
     }
 
@@ -54,7 +64,9 @@ public class ModbusServiceImpl  implements PlcService {
     }
 
     @Override
-    public Map<String, Object> readDataFromPlc(Object client, List<ParameterBean> parameterBeanList) {
+    public Map<String, Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
+        Object client = readDataFromPlcBean.getClient();
+        List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
         if (client instanceof ModbusTcpNet){
             // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
             parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getModbusStartAddress));
@@ -96,18 +108,19 @@ public class ModbusServiceImpl  implements PlcService {
                 // content中 第一位是全量长度 第二位是实际长度
                 byte[] lengthBuffer = Arrays.copyOfRange(content, start + 1,start + 2);
                 // 长度处理 奇数需要加一 进行高低位置换
-                int strLength = Utility.lengthDeal(lengthBuffer,true);
-                if (strLength == 0){
+                int strLength = Utility.ByteArray2Int(lengthBuffer,true);
+                int useLength = Utility.parityProcessing(strLength);
+                if (useLength == 0){
                     value = "";
                 }else {
                     // 处理字符串
-                    byte[] buffer = Arrays.copyOfRange(content, start + 2, start + 2 + strLength);
-                    value =  PlcUtil.modbusTypeConversion(parameterBean, buffer);
+                    byte[] buffer = Arrays.copyOfRange(content, start + 2, start + 2 + useLength);
+                    value =  PlcUtil.modbusTypeConversion(parameterBean, buffer, strLength);
                 }
             }else {
                 // parameterBean.getSize() * 2 库中存的是short 一个short为2个byte content为byte
                 byte[] buffer = Arrays.copyOfRange(content, start, start + (parameterBean.getSize() * 2));
-                value = PlcUtil.modbusTypeConversion(parameterBean,buffer);
+                value = PlcUtil.modbusTypeConversion(parameterBean,buffer, 0);
             }
             if (value instanceof Float && parameterBean.getMachineNumber() != null){
                 BigDecimal bigDecimal = BigDecimal.valueOf((float) value);
