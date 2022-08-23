@@ -26,11 +26,9 @@ public class Utility {
     public static boolean byteArray2Boolean(byte[] ary) {
         byte[] data = new byte[4];
         int length = 4-ary.length;
-        for (int i=0;i<ary.length;i++){
-            data[length+i] = ary[i];
-        }
+        System.arraycopy(ary, 0, data, length, ary.length);
         int tmp = ByteBuffer.wrap(data, 0, 4).getInt();
-        return (tmp == 0) ? false : true;
+        return tmp != 0;
     }
 
     /**

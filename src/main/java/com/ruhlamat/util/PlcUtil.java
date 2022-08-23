@@ -18,6 +18,13 @@ import java.util.Objects;
  */
 @Slf4j
 public class PlcUtil {
+
+    /**
+     * 类型转换
+     * @param parameterBean
+     * @param buffer
+     * @return
+     */
     public static Object typeConversion(ParameterBean parameterBean, byte[] buffer){
         Object obj = null;
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
@@ -44,6 +51,12 @@ public class PlcUtil {
     }
 
 
+    /**
+     * modbus类型转换
+     * @param parameterBean
+     * @param buffer
+     * @return
+     */
     public static Object modbusTypeConversion(ParameterBean parameterBean, byte[] buffer){
         Object obj = null;
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
@@ -65,7 +78,7 @@ public class PlcUtil {
                 obj = new String(buffer);
                 break;
             case Boolean:
-                obj = Utility.byteToBoolean(buffer,parameterBean.getBitNumber());
+                obj = Utility.byteArray2Boolean(buffer);
                 break;
             default:
                 break;
