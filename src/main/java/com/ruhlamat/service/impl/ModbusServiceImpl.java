@@ -140,6 +140,7 @@ public class ModbusServiceImpl  implements PlcService {
             OperateResult result = new OperateResult();
             ModbusTcpNet modbusTcpNet = (ModbusTcpNet) client;
             String address = String.valueOf(parameterBean.getModbusStartAddress());
+            String strAddress = String.valueOf(parameterBean.getModbusStartAddress() + 1);
             switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
                 case Int8:
                 case Int16:
@@ -159,9 +160,13 @@ public class ModbusServiceImpl  implements PlcService {
                     result = modbusTcpNet.Write(address, floatBytes);
                     break;
                 case String:
+                    // 写入string长度
+                    int totalSize = parameterBean.getSize() * 2 - 2;
                     String stringValue = String.valueOf(parameterBean.getValue());
+                    int realSize = stringValue.length();
+                    modbusTcpNet.Write(address,new byte[]{(byte) totalSize, (byte) realSize});
                     byte[] writeStringBytes = stringValue.getBytes(StandardCharsets.UTF_8);
-                    modbusTcpNet.Write(address, Utility.isBigEnding(writeStringBytes,true));
+                    modbusTcpNet.Write(strAddress, Utility.isBigEnding(writeStringBytes,true));
                     break;
                 case Boolean:
                     boolean booleanValue = (boolean) parameterBean.getValue();

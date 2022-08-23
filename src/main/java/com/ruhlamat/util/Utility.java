@@ -3,6 +3,7 @@ package com.ruhlamat.util;
 import com.ruhlamat.bean.ParameterBean;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -18,6 +19,12 @@ import java.util.List;
  * 施凯 2022/1/20 create
  */
 public class Utility {
+
+    private static final byte[] BYTE_TRUE = new byte[]{0,1};
+
+
+    private static final byte[] BYTE_FALSE = new byte[]{1,0};
+
     /**
      * 将byte[]转成boolean
      * @param ary
@@ -41,6 +48,19 @@ public class Utility {
             return new byte[]{0,1};
         }else {
             return new byte[]{1,0};
+        }
+    }
+
+    /**
+     * modbus boolean转换
+     * @param ary
+     * @return
+     */
+    public static boolean modbusByteToBoolean(byte[] ary) {
+        if (Arrays.equals(ary, BYTE_TRUE)){
+            return true;
+        }else {
+            return false;
         }
     }
 
@@ -292,4 +312,6 @@ public class Utility {
         }
         return tempArr;
     }
+
+
 }

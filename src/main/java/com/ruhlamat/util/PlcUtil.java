@@ -80,7 +80,7 @@ public class PlcUtil {
                 obj = new String(buffer);
                 break;
             case Boolean:
-                obj = Utility.byteArray2Boolean(buffer);
+                obj = Utility.modbusByteToBoolean(buffer);
                 break;
             default:
                 break;
