@@ -48,9 +48,9 @@ public class PlcUtil {
         Object obj = null;
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
+            case Int16:
                 obj = Utility.ByteArray2Int(buffer,true);
                 break;
-            case Int16:
             case Int32:
                 buffer = Utility.isBigEnding(buffer,true);
                 obj = Utility.ByteArray2Int(buffer,false);

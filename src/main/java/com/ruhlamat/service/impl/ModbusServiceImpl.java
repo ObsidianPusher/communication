@@ -104,16 +104,9 @@ public class ModbusServiceImpl  implements PlcService {
                     byte[] buffer = Arrays.copyOfRange(content, start + 2, start + 2 + strLength);
                     value =  PlcUtil.modbusTypeConversion(parameterBean, buffer);
                 }
-            }else if (parameterBean.getDataType().equals(DataTypeEnum.Int32.getValue())){
-                // todo?
-                // 长度处理 奇数需要加一 进行高低位置换
-                int size = Utility.parityProcessing(parameterBean.getSize());
-                byte[] buffer = Arrays.copyOfRange(content, start, start + (size * 2));
-                value = PlcUtil.modbusTypeConversion(parameterBean,buffer);
             }else {
-                // 长度处理 奇数需要加一 进行高低位置换
-                int size = Utility.parityProcessing(parameterBean.getSize());
-                byte[] buffer = Arrays.copyOfRange(content, start, start + size);
+                // parameterBean.getSize() * 2 库中存的是short 一个short为2个byte content为byte
+                byte[] buffer = Arrays.copyOfRange(content, start, start + (parameterBean.getSize() * 2));
                 value = PlcUtil.modbusTypeConversion(parameterBean,buffer);
             }
             if (value instanceof Float && parameterBean.getMachineNumber() != null){
@@ -173,19 +166,5 @@ public class ModbusServiceImpl  implements PlcService {
     @Override
     public String getCode() {
         return PlcServiceCodeEnum.MODBUS.protocolName();
-    }
-
-    public static void main(String[] args) {
-//        int int32Value = 1234;
-//        byte[] int32Bytes = Utility.intToByteArr(int32Value,false);
-//        int32Bytes = Utility.isBigEnding(int32Bytes,true);
-//        System.out.println(int32Bytes);
-
-        byte[] int32Byte = new byte[]{4,-46};
-
-        int32Byte = Utility.isBigEnding(int32Byte, true);
-        Object obj = Utility.ByteArray2Int(int32Byte, false);
-        System.out.println(obj);
-
     }
 }
