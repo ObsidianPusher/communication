@@ -68,7 +68,7 @@ public class Snap7ServiceImpl implements PlcService {
             ((SiemensS7Net) siemensS7Net).ConnectServer();
             return siemensS7Net;
         }else {
-            log.error("not siemensS7Net client");
+            log.error("not SiemensS7Net client");
             return null;
         }
     }
@@ -101,7 +101,7 @@ public class Snap7ServiceImpl implements PlcService {
                 log.error("SiemensS7Net read error :" + read.Message + " dbAddress : " + lastBean.getDbAddress() + " plc ip :" + siemensS7Net.getIpAddress());
             }
         }else {
-            log.error("not siemensS7Net client");
+            log.error("not SiemensS7Net client");
         }
         return null;
     }

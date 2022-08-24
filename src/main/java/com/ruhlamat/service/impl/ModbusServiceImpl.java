@@ -58,7 +58,7 @@ public class ModbusServiceImpl  implements PlcService {
             ((ModbusTcpNet) client).ConnectServer();
             return client;
         }else {
-            log.error("not modbusTcpNet client");
+            log.error("not ModbusTcpNet client");
             return null;
         }
     }
@@ -86,7 +86,7 @@ public class ModbusServiceImpl  implements PlcService {
                 log.error("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
             }
         }else {
-            log.error("not modbusTcpNet client");
+            log.error("not ModbusTcpNet client");
         }
         return null;
     }
@@ -107,8 +107,9 @@ public class ModbusServiceImpl  implements PlcService {
             if (parameterBean.getDataType().equals(DataTypeEnum.String.getValue())){
                 // content中 第一位是全量长度 第二位是实际长度
                 byte[] lengthBuffer = Arrays.copyOfRange(content, start + 1,start + 2);
-                // 长度处理 奇数需要加一 进行高低位置换
+                // 获取str返回中的实际字符串长度
                 int strLength = Utility.ByteArray2Int(lengthBuffer,true);
+                // 长度处理 奇数需要加一 进行高低位置换
                 int useLength = Utility.parityProcessing(strLength);
                 if (useLength == 0){
                     value = "";
@@ -169,14 +170,14 @@ public class ModbusServiceImpl  implements PlcService {
                     modbusTcpNet.Write(strAddress, Utility.isBigEnding(writeStringBytes,true));
                     break;
                 case Boolean:
-                    boolean booleanValue = (boolean) parameterBean.getValue();
-                    result = modbusTcpNet.Write(address, Utility.booleanToByteArray(booleanValue));
+                    int booleanValue = Integer.parseInt(String.valueOf(parameterBean.getValue()));
+                    result = modbusTcpNet.Write(address, Utility.booleanIntToByteArray(booleanValue));
                 default:
                     break;
             }
             return result;
         }else {
-                log.error("not modbusTcpNet client");
+                log.error("not ModbusTcpNet client");
         }
         return null;
     }

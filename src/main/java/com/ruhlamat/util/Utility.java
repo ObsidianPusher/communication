@@ -39,12 +39,12 @@ public class Utility {
     }
 
     /**
-     * 将boolean转成byte[]
-     * @param b
+     * 将booleanInt转成byte[]
+     * @param booleanInt
      * @return ary
      */
-    public static byte[] booleanToByteArray(boolean b) {
-        if (b){
+    public static byte[] booleanIntToByteArray(int booleanInt) {
+        if (booleanInt == 1){
             return new byte[]{0,1};
         }else {
             return new byte[]{1,0};
@@ -56,11 +56,11 @@ public class Utility {
      * @param ary
      * @return
      */
-    public static boolean modbusByteToBoolean(byte[] ary) {
+    public static int modbusByteToBoolean(byte[] ary) {
         if (Arrays.equals(ary, BYTE_TRUE)){
-            return true;
+            return 1;
         }else {
-            return false;
+            return 0;
         }
     }
 

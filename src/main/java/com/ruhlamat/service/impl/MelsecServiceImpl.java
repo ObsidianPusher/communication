@@ -61,7 +61,7 @@ public class MelsecServiceImpl  implements PlcService {
             ((MelsecMcNet) melsecMcNet).ConnectServer();
             return melsecMcNet;
         }else {
-            log.error("not melsecMcNet client");
+            log.error("not MelsecMcNet client");
             return null;
         }
     }
@@ -104,7 +104,7 @@ public class MelsecServiceImpl  implements PlcService {
             }
             return resultMap;
         }else {
-            log.error("not melsecMcNet client");
+            log.error("not MelsecMcNet client");
             return null;
         }
     }
