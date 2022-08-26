@@ -190,6 +190,7 @@ public class Snap7ServiceImpl implements PlcService {
                 result = siemensS7Net.Write(dbAddress, Short.parseShort(parameterBean.getValue().toString()));
                 break;
             case Int32:
+                dbAddress = dbAddress + ".DBW" + parameterBean.getSnap7StartAddress() + ".0";
                 result = siemensS7Net.Write(dbAddress,Integer.parseInt(parameterBean.getValue().toString()));
                 break;
             case Float:
