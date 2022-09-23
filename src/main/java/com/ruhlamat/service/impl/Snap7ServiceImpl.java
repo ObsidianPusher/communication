@@ -47,12 +47,7 @@ public class Snap7ServiceImpl implements PlcService {
         OperateResult result = siemensS7Net.ConnectServer();
         if (!result.IsSuccess){
             log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-            connectionPlc(plcBean);
+            return null;
         }
         return siemensS7Net;
     }

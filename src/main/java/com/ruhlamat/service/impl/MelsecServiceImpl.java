@@ -45,12 +45,6 @@ public class MelsecServiceImpl  implements PlcService {
         OperateResult result = melsecMcNet.ConnectServer();
         if (!result.IsSuccess){
             log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-            connectionPlc(plcBean);
         }
         return melsecMcNet;
     }

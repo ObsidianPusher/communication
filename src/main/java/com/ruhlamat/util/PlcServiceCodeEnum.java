@@ -15,7 +15,8 @@ public enum PlcServiceCodeEnum {
 
     SNAP7(1,"SNAP7"),
     MELSEC(5,"MELSEC"),
-    MODBUS(4,"MODBUS");
+    MODBUS(4,"MODBUS"),
+    OPCUA(2,"OPCUA");
 
     /**
      * 协议id

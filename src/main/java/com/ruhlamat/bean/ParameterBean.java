@@ -42,6 +42,10 @@ public class ParameterBean {
     private Integer dataTypeId;
     private Integer machineId;
 
-
+    /**
+     * opcua 所需参数
+     */
+    private Integer namespace;
+    private String identifier;
 
 }

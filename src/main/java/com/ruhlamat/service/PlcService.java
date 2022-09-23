@@ -40,7 +40,7 @@ public interface PlcService {
      * @param parameterBean
      * @return
      */
-    OperateResult writeDataToPlc(Object client, ParameterBean parameterBean);
+    Object writeDataToPlc(Object client, ParameterBean parameterBean);
 
     /**
      * 对应通讯协议code snap7 melsec modbus

@@ -3,6 +3,8 @@ package com.ruhlamat.util;
 import com.ruhlamat.bean.ParameterBean;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -81,6 +83,51 @@ public class PlcUtil {
                 break;
             case Boolean:
                 obj = Utility.modbusByteToBoolean(buffer);
+                break;
+            default:
+                break;
+        }
+        return obj;
+    }
+
+    /**
+     * 输出Exception错误
+     * @param e
+     * @return
+     */
+    public static StringWriter printError(Exception e){
+        StringWriter sw = new StringWriter();
+        PrintWriter printWriter = new PrintWriter(sw);
+        e.printStackTrace(printWriter);
+        return sw;
+    }
+
+    /**
+     * opcua 根据数据类型转换
+     * @param parameterBean
+     * @return
+     */
+    public static Object setValue(ParameterBean parameterBean) {
+        Object obj = null;
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int16:
+                obj = Short.parseShort(parameterBean.getValue().toString());
+                break;
+            case Int32:
+                obj = Integer.parseInt(parameterBean.getValue().toString());
+                break;
+            case Float:
+                obj = Float.parseFloat(parameterBean.getValue().toString());
+                break;
+            case String:
+                obj = parameterBean.getValue();
+                break;
+            case Boolean:
+                if (Objects.equals(parameterBean.getValue(),1)){
+                    obj = true;
+                }else {
+                    obj = false;
+                }
                 break;
             default:
                 break;
