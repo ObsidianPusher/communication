@@ -108,7 +108,15 @@ public class OPCUAServiceImpl implements PlcService {
                 DataValue dataValue = readDataValueList.get(i);
                 if (dataValue.getStatusCode().getValue() == 0){
                     ParameterBean parameterBean = readDataFromPlcBean.getParameterBeanList().get(i);
-                    resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
+                    if (Objects.equals(12,parameterBean.getDataType())){
+                        if (Objects.equals(dataValue.getValue().getValue(),true)){
+                            resultMap.put(parameterBean.getName(),1);
+                        }else {
+                            resultMap.put(parameterBean.getName(),0);
+                        }
+                    }else {
+                        resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
+                    }
                 }else {
                     log.error("read nodeId error: " + dataValue.getStatusCode());
                     return null;
