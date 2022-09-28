@@ -6,6 +6,7 @@ import HslCommunication.ModBus.ModbusTcpNet;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.bean.ReadDataFromPlcBean;
+import com.ruhlamat.bean.ReadReturnBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
@@ -58,9 +59,11 @@ public class ModbusServiceImpl  implements PlcService {
     }
 
     @Override
-    public Map<String, Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
+    public ReadReturnBean readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
         Object client = readDataFromPlcBean.getClient();
         List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
+        ReadReturnBean readReturnBean = new ReadReturnBean();
+        readReturnBean.setReadStatus(false);
         if (client instanceof ModbusTcpNet){
             // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
             parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getModbusStartAddress));
@@ -72,17 +75,23 @@ public class ModbusServiceImpl  implements PlcService {
             OperateResultExOne<byte[]> read = modbusTcpNet.Read(String.valueOf(startAddress), (short) Integer.parseInt(String.valueOf(size)));
             if (read.IsSuccess){
                 try {
-                    return readPlc(parameterBeanList,read.Content,startAddress);
+                    Map<String, Object> readMap = readPlc(parameterBeanList, read.Content, startAddress);
+                    readReturnBean.setReadStatus(true);
+                    readReturnBean.setReadMap(readMap);
+                    readReturnBean.setMessage("success");
                 }catch (Exception e){
+                    readReturnBean.setMessage("ModbusTcpNet analysis data exception error : " + e.getMessage());
                     log.error("ModbusTcpNet analysis data exception error : " + e.getMessage());
                 }
             }else {
+                readReturnBean.setMessage("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
                 log.error("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
             }
         }else {
+            readReturnBean.setMessage("not ModbusTcpNet client");
             log.error("not ModbusTcpNet client");
         }
-        return null;
+        return readReturnBean;
     }
 
     /**

@@ -3,10 +3,7 @@ package com.ruhlamat.service.impl;
 import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.Profinet.Melsec.MelsecMcNet;
-import com.ruhlamat.bean.ParameterBean;
-import com.ruhlamat.bean.PlcBean;
-import com.ruhlamat.bean.ReadBean;
-import com.ruhlamat.bean.ReadDataFromPlcBean;
+import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.PlcServiceCodeEnum;
 import com.ruhlamat.util.PlcUtil;
@@ -61,12 +58,15 @@ public class MelsecServiceImpl  implements PlcService {
     }
 
     @Override
-    public Map<String, Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
+    public ReadReturnBean readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
         Object client = readDataFromPlcBean.getClient();
         Map<String,ReadBean> melsecReadMap = readDataFromPlcBean.getMelsecReadMap();
+        ReadReturnBean readReturnBean = new ReadReturnBean();
+        readReturnBean.setReadStatus(false);
         if (client instanceof MelsecMcNet){
             MelsecMcNet melsecMcNet = (MelsecMcNet) client;
             Map<String,Object> resultMap = new HashMap<>();
+            StringBuilder sb = new StringBuilder();
             for (String key : melsecReadMap.keySet()){
                 ReadBean readBean = melsecReadMap.get(key);
                 List<String> tagsList = readBean.getTagsList();
@@ -77,7 +77,7 @@ public class MelsecServiceImpl  implements PlcService {
                     for (int i=0;i<numberList.size();i++){
                         numbers[i] = numberList.get(i);
                     }
-                    readOtherTag(melsecMcNet, tagsList,numbers,numberList,dbAddressValue,resultMap);
+                    readOtherTag(melsecMcNet, tagsList,numbers,numberList,dbAddressValue,resultMap,sb);
                 }else {
                     int max = 0;
                     short[] numbers = {};
@@ -89,18 +89,25 @@ public class MelsecServiceImpl  implements PlcService {
                             numbers = Utility.addShort(numbers,numberList.get(i));
                             tags = Utility.addString(tags,tagsList.get(i));
                             list.add(dbAddressValue.get(i));
-                            readStringTag(melsecMcNet, tags,numbers,list,resultMap);
+                            readStringTag(melsecMcNet, tags,numbers,list,resultMap,sb);
                             max = 0;
                             list = new ArrayList<>();
                         }
                     }
                 }
             }
-            return resultMap;
+            if (Objects.equals(sb.toString(),"")){
+                readReturnBean.setReadStatus(true);
+                readReturnBean.setReadMap(resultMap);
+                readReturnBean.setMessage("success");
+            }else {
+                readReturnBean.setMessage(sb.toString());
+            }
         }else {
+            readReturnBean.setMessage("not MelsecMcNet client");
             log.error("not MelsecMcNet client");
-            return null;
         }
+        return readReturnBean;
     }
 
     /**
@@ -110,8 +117,9 @@ public class MelsecServiceImpl  implements PlcService {
      * @param numbers
      * @param list
      * @param resultMap
+     * @param sb
      */
-    private void readStringTag(MelsecMcNet melsecMcNet, String[] tags, short[] numbers, List<ParameterBean> list, Map<String, Object> resultMap) {
+    private void readStringTag(MelsecMcNet melsecMcNet, String[] tags, short[] numbers, List<ParameterBean> list, Map<String, Object> resultMap, StringBuilder sb) {
         OperateResultExOne<byte[]> operateResultExOne = melsecMcNet.ReadRandom(tags, numbers);
         if (operateResultExOne.IsSuccess){
             byte[] buffer = operateResultExOne.Content;
@@ -127,6 +135,7 @@ public class MelsecServiceImpl  implements PlcService {
                 resultMap.put(parameterBean.getName(),value);
             }
         }else {
+            sb.append("read error :").append(operateResultExOne.Message);
             log.error("read error :" + operateResultExOne.Message);
         }
     }
@@ -138,8 +147,9 @@ public class MelsecServiceImpl  implements PlcService {
      * @param numberList
      * @param dbAddressValue
      * @param resultMap
+     * @param sb
      */
-    private void readOtherTag(MelsecMcNet melsecMcNet, List<String> tagsList, short[] numbers, List<Short> numberList, List<ParameterBean> dbAddressValue, Map<String, Object> resultMap) {
+    private void readOtherTag(MelsecMcNet melsecMcNet, List<String> tagsList, short[] numbers, List<Short> numberList, List<ParameterBean> dbAddressValue, Map<String, Object> resultMap, StringBuilder sb) {
         OperateResultExOne<byte[]> operateResultExOne = melsecMcNet.ReadRandom(tagsList.toArray(new String[0]), numbers);
         try {
             Thread.sleep(10);
@@ -163,6 +173,7 @@ public class MelsecServiceImpl  implements PlcService {
                 resultMap.put(parameterBean.getName(),value);
             }
         }else {
+            sb.append("read error:").append(operateResultExOne.Message).append("\t");
             log.error("read error:" + operateResultExOne.Message);
         }
     }

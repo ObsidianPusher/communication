@@ -7,6 +7,7 @@ import HslCommunication.Profinet.Siemens.SiemensS7Net;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.bean.ReadDataFromPlcBean;
+import com.ruhlamat.bean.ReadReturnBean;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
@@ -74,9 +75,11 @@ public class Snap7ServiceImpl implements PlcService {
      * @return
      */
     @Override
-    public Map<String, Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
+    public ReadReturnBean readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
         Object client = readDataFromPlcBean.getClient();
         List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
+        ReadReturnBean readReturnBean = new ReadReturnBean();
+        readReturnBean.setReadStatus(false);
         if (client instanceof SiemensS7Net){
             // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
             parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getSnap7StartAddress));
@@ -88,17 +91,23 @@ public class Snap7ServiceImpl implements PlcService {
             OperateResultExOne<byte[]> read = siemensS7Net.Read("DB" + lastBean.getDbAddress() + ".DBB" + startAddress, (short) Integer.parseInt(Integer.toString(size)));
             if (read.IsSuccess){
                 try {
-                    return readPlc(parameterBeanList,read.Content,startAddress);
+                    Map<String, Object> readMap = readPlc(parameterBeanList, read.Content, startAddress);
+                    readReturnBean.setReadStatus(true);
+                    readReturnBean.setReadMap(readMap);
+                    readReturnBean.setMessage("success");
                 }catch (Exception e){
+                    readReturnBean.setMessage("SiemensS7Net analysis data exception error : " + e.getMessage());
                     log.error("SiemensS7Net analysis data exception error : " + e.getMessage());
                 }
             }else {
+                readReturnBean.setMessage("SiemensS7Net read error :" + read.Message + " dbAddress : " + lastBean.getDbAddress() + " plc ip :" + siemensS7Net.getIpAddress());
                 log.error("SiemensS7Net read error :" + read.Message + " dbAddress : " + lastBean.getDbAddress() + " plc ip :" + siemensS7Net.getIpAddress());
             }
         }else {
+            readReturnBean.setMessage("not SiemensS7Net client");
             log.error("not SiemensS7Net client");
         }
-        return null;
+        return readReturnBean;
     }
 
     /**

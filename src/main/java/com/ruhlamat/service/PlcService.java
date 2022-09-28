@@ -4,6 +4,7 @@ import HslCommunication.Core.Types.OperateResult;
 import com.ruhlamat.bean.ParameterBean;
 import com.ruhlamat.bean.PlcBean;
 import com.ruhlamat.bean.ReadDataFromPlcBean;
+import com.ruhlamat.bean.ReadReturnBean;
 import com.ruhlamat.util.PlcServiceCodeEnum;
 
 import java.util.List;
@@ -32,7 +33,7 @@ public interface PlcService {
      * @param readDataFromPlcBean
      * @return
      */
-    Map<String,Object> readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean);
+    ReadReturnBean readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean);
 
     /**
      * 写入参数到plc
