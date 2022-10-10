@@ -160,7 +160,7 @@ public class MelsecServiceImpl  implements PlcService {
             byte[] buffer = operateResultExOne.Content;
             int start = 0;
             for (int i=0;i<numberList.size();i++){
-                int length = numberList.get(i) * 2;
+                int length = numberList.get(i);
                 byte[] bytes = new byte[length];
                 System.arraycopy(buffer,start,bytes,0,length);
                 start += length;

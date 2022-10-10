@@ -1,6 +1,7 @@
 package com.ruhlamat.util;
 
 import com.ruhlamat.bean.ParameterBean;
+import lombok.extern.slf4j.Slf4j;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -18,6 +19,7 @@ import java.util.List;
  * 修改历史：Who When What ---------- ------------- -----------------------------------
  * 施凯 2022/1/20 create
  */
+@Slf4j
 public class Utility {
 
     private static final byte[] BYTE_TRUE = new byte[]{0,1};

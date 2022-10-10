@@ -39,4 +39,39 @@ public class PlcBean {
      * modbus station
      */
     private Byte station;
+
+    /**
+     * OPCUA 证书密码
+     */
+    private String certPassword;
+
+    /**
+     * OPCUA账号
+     */
+    private String userName;
+
+    /**
+     * OPCUA密码
+     */
+    private String password;
+
+    /**
+     * 是否启用密码登录（0：未启用；1：启用）
+     */
+    private Integer opcuaEnableLogin;
+
+    /**
+     * 是否启用证书登录（0：未启用；1：启用）
+     */
+    private Integer opcuaEnableCertificate;
+
+    /**
+     * 证书名称
+     */
+    private String certName;
+
+    /**
+     * OPCUA endpoint url
+     */
+    private String endpointUrl;
 }
