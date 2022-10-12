@@ -12,7 +12,8 @@ public enum DataTypeEnum {
     Float(9),
     Double(10),
     String(11),
-    Boolean(12);
+    Boolean(12),
+    ByteArray(13);
 
     private Integer value;
 

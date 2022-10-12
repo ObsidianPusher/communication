@@ -47,6 +47,9 @@ public class PlcUtil {
             case Boolean:
                 obj = Utility.byteToBoolean(buffer,parameterBean.getBitNumber());
                 break;
+            case ByteArray:
+                obj = buffer;
+                break;
             default:
                 break;
         }
