@@ -81,12 +81,22 @@ public class Snap7ServiceImpl implements PlcService {
         ReadReturnBean readReturnBean = new ReadReturnBean();
         readReturnBean.setReadStatus(false);
         if (client instanceof SiemensS7Net){
-            // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
-            parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getSnap7StartAddress));
-            Integer startAddress = parameterBeanList.get(0).getSnap7StartAddress();
-            ParameterBean lastBean = parameterBeanList.get(parameterBeanList.size() - 1);
-            int size = lastBean.getSnap7StartAddress() + lastBean.getSize() - startAddress;
             SiemensS7Net siemensS7Net = (SiemensS7Net) client;
+            // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
+            Integer startAddress;
+            ParameterBean lastBean;
+            int size;
+            try {
+                parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getSnap7StartAddress));
+                startAddress = parameterBeanList.get(0).getSnap7StartAddress();
+                lastBean = parameterBeanList.get(parameterBeanList.size() - 1);
+                size = lastBean.getSnap7StartAddress() + lastBean.getSize() - startAddress;
+            } catch (Exception e){
+                readReturnBean.setReadStatus(false);
+                readReturnBean.setMessage(e.getMessage());
+                log.error("SiemensS7Net analysis data exception error : " + e.getMessage());
+                return readReturnBean;
+            }
             // 调用siemensS7Net协议读取信息
             OperateResultExOne<byte[]> read = siemensS7Net.Read("DB" + lastBean.getDbAddress() + ".DBB" + startAddress, (short) Integer.parseInt(Integer.toString(size)));
             if (read.IsSuccess){
@@ -96,11 +106,11 @@ public class Snap7ServiceImpl implements PlcService {
                     readReturnBean.setReadMap(readMap);
                     readReturnBean.setMessage("success");
                 }catch (Exception e){
-                    readReturnBean.setMessage("SiemensS7Net analysis data exception error : " + e.getMessage());
+                    readReturnBean.setMessage(e.getMessage());
                     log.error("SiemensS7Net analysis data exception error : " + e.getMessage());
                 }
             }else {
-                readReturnBean.setMessage("SiemensS7Net read error :" + read.Message + " dbAddress : " + lastBean.getDbAddress() + " plc ip :" + siemensS7Net.getIpAddress());
+                readReturnBean.setMessage(read.Message);
                 log.error("SiemensS7Net read error :" + read.Message + " dbAddress : " + lastBean.getDbAddress() + " plc ip :" + siemensS7Net.getIpAddress());
             }
         }else {

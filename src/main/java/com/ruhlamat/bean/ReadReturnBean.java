@@ -20,4 +20,5 @@ public class ReadReturnBean {
     private Boolean readStatus;
     private Map<String,Object> readMap;
     private String message;
+    private Map<String,Object> errorMap;
 }

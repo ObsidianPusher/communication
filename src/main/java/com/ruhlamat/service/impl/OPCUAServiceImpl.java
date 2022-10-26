@@ -158,6 +158,7 @@ public class OPCUAServiceImpl implements PlcService {
         ReadReturnBean readReturnBean = new ReadReturnBean();
         readReturnBean.setReadStatus(false);
         if (readDataFromPlcBean.getClient() instanceof OpcUaClient){
+            Map<String,Object> errorMap = new HashMap<>();
             try {
                 List<NodeId> nodeIdList = new ArrayList<>();
                 NodeId nodeId;
@@ -182,6 +183,7 @@ public class OPCUAServiceImpl implements PlcService {
                             resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
                         }
                     }else {
+                        errorMap.put(parameterBean.getName(),dataValue.getStatusCode());
                         sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
                         log.error("read nodeId error: " + dataValue.getStatusCode());
                     }
@@ -191,6 +193,7 @@ public class OPCUAServiceImpl implements PlcService {
                     readReturnBean.setMessage("success");
                     readReturnBean.setReadMap(resultMap);
                 }else {
+                    readReturnBean.setErrorMap(errorMap);
                     readReturnBean.setMessage(sb.toString());
                 }
             }catch (Exception e){

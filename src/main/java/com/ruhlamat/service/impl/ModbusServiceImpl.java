@@ -65,6 +65,7 @@ public class ModbusServiceImpl  implements PlcService {
         ReadReturnBean readReturnBean = new ReadReturnBean();
         readReturnBean.setReadStatus(false);
         if (client instanceof ModbusTcpNet){
+            Map<String,Object> errorMap = new HashMap<>();
             // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
             parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getModbusStartAddress));
             Integer startAddress = parameterBeanList.get(0).getModbusStartAddress();
@@ -80,11 +81,11 @@ public class ModbusServiceImpl  implements PlcService {
                     readReturnBean.setReadMap(readMap);
                     readReturnBean.setMessage("success");
                 }catch (Exception e){
-                    readReturnBean.setMessage("ModbusTcpNet analysis data exception error : " + e.getMessage());
+                    readReturnBean.setMessage(e.getMessage());
                     log.error("ModbusTcpNet analysis data exception error : " + e.getMessage());
                 }
             }else {
-                readReturnBean.setMessage("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
+                readReturnBean.setMessage(read.Message);
                 log.error("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
             }
         }else {
