@@ -85,7 +85,7 @@ public class Utility {
      * @param trim   长度 long=8, int=4, short=2
      * @return
      */
-    private static byte[] numberToByteArr(Number number, boolean isBig, int trim) {
+    public static byte[] numberToByteArr(Number number, boolean isBig, int trim) {
         if (number == null) {
             return null;
         }
@@ -113,11 +113,13 @@ public class Utility {
      * @return int
      */
     public static int ByteArray2Int(byte[] ary,boolean big) {
-        boolean isTrue;
-        if (ary[0] < 0){
-            isTrue = false;
-        }else {
-            isTrue = true;
+        boolean isTrue = true;
+        if (ary.length == 1){
+            if (ary[0] < 0){
+                isTrue = false;
+            }else {
+                isTrue = true;
+            }
         }
         byte[] data;
         if (isTrue){

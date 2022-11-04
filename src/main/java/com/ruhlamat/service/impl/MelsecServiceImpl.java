@@ -2,9 +2,11 @@ package com.ruhlamat.service.impl;
 
 import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
+import HslCommunication.ModBus.ModbusTcpNet;
 import HslCommunication.Profinet.Melsec.MelsecMcNet;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
+import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
 import com.ruhlamat.util.PlcUtil;
 import com.ruhlamat.util.Utility;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -33,6 +36,7 @@ public class MelsecServiceImpl  implements PlcService {
     private static final String STRING = "String";
     private static final String OTHER = "Other";
     private static final Integer MAX = 950;
+    private static final Integer Other_MAX = 100;
 
     @Override
     public Object connectionPlc(PlcBean plcBean) {
@@ -73,11 +77,28 @@ public class MelsecServiceImpl  implements PlcService {
                 List<Short> numberList = readBean.getNumberList();
                 List<ParameterBean> dbAddressValue = readBean.getDbAddressValue();
                 if (Objects.equals(key,OTHER)){
-                    short[] numbers = new short[numberList.size()];
+                    int max = 0;
+                    short[] numbers = {};
+                    String[] tags = {};
+                    List<ParameterBean> list = new ArrayList<>();
                     for (int i=0;i<numberList.size();i++){
-                        numbers[i] = numberList.get(i);
+                        max += numberList.get(i);
+                        numbers = Utility.addShort(numbers,numberList.get(i));
+                        tags = Utility.addString(tags,tagsList.get(i));
+                        list.add(dbAddressValue.get(i));
+                        if (max > Other_MAX || i == numberList.size() - 1){
+                            readOtherTag(melsecMcNet, Arrays.asList(tags),numbers,list,resultMap,sb);
+                            max = 0;
+                            list = new ArrayList<>();
+                            tags = new String[]{};
+                            numbers = new short[]{};
+                        }
                     }
-                    readOtherTag(melsecMcNet, tagsList,numbers,numberList,dbAddressValue,resultMap,sb);
+//                    short[] numbers = new short[numberList.size()];
+//                    for (int i=0;i<numberList.size();i++){
+//                        numbers[i] = numberList.get(i);
+//                    }
+//                    readOtherTag(melsecMcNet, tagsList,numbers,numberList,dbAddressValue,resultMap,sb);
                 }else {
                     int max = 0;
                     short[] numbers = {};
@@ -85,13 +106,15 @@ public class MelsecServiceImpl  implements PlcService {
                     List<ParameterBean> list = new ArrayList<>();
                     for (int i=0;i<numberList.size();i++){
                         max += numberList.get(i);
-                        if (max > MAX){
-                            numbers = Utility.addShort(numbers,numberList.get(i));
-                            tags = Utility.addString(tags,tagsList.get(i));
-                            list.add(dbAddressValue.get(i));
+                        numbers = Utility.addShort(numbers,numberList.get(i));
+                        tags = Utility.addString(tags,tagsList.get(i));
+                        list.add(dbAddressValue.get(i));
+                        if (max > MAX || i == numberList.size() - 1){
                             readStringTag(melsecMcNet, tags,numbers,list,resultMap,sb);
                             max = 0;
                             list = new ArrayList<>();
+                            tags = new String[]{};
+                            numbers = new short[]{};
                         }
                     }
                 }
@@ -125,12 +148,12 @@ public class MelsecServiceImpl  implements PlcService {
             byte[] buffer = operateResultExOne.Content;
             int start = 0;
             for (int i=0;i<numbers.length;i++){
-                int length = numbers[i];
+                int length = numbers[i]*2;
                 byte[] bytes = new byte[length];
                 System.arraycopy(buffer,start,bytes,0,length);
                 start += length;
                 ParameterBean parameterBean = list.get(i);
-                Object value = PlcUtil.typeConversion(parameterBean,bytes);
+                Object value = PlcUtil.melsecTypeConversion(parameterBean,bytes);
                 value = value.toString().replaceAll("\u0000", "").trim();
                 resultMap.put(parameterBean.getName(),value);
             }
@@ -144,12 +167,11 @@ public class MelsecServiceImpl  implements PlcService {
      * 读 其他 tag
      * @param tagsList
      * @param numbers
-     * @param numberList
      * @param dbAddressValue
      * @param resultMap
      * @param sb
      */
-    private void readOtherTag(MelsecMcNet melsecMcNet, List<String> tagsList, short[] numbers, List<Short> numberList, List<ParameterBean> dbAddressValue, Map<String, Object> resultMap, StringBuilder sb) {
+    private void readOtherTag(MelsecMcNet melsecMcNet, List<String> tagsList, short[] numbers, List<ParameterBean> dbAddressValue, Map<String, Object> resultMap, StringBuilder sb) {
         OperateResultExOne<byte[]> operateResultExOne = melsecMcNet.ReadRandom(tagsList.toArray(new String[0]), numbers);
         try {
             Thread.sleep(10);
@@ -159,13 +181,13 @@ public class MelsecServiceImpl  implements PlcService {
         if (operateResultExOne.IsSuccess){
             byte[] buffer = operateResultExOne.Content;
             int start = 0;
-            for (int i=0;i<numberList.size();i++){
-                int length = numberList.get(i) * 2;
+            for (int i=0;i<numbers.length;i++){
+                int length = numbers[i] * 2;
                 byte[] bytes = new byte[length];
                 System.arraycopy(buffer,start,bytes,0,length);
                 start += length;
                 ParameterBean parameterBean = dbAddressValue.get(i);
-                Object value = PlcUtil.typeConversion(parameterBean, bytes);
+                Object value = PlcUtil.melsecTypeConversion(parameterBean, bytes);
                 if (value instanceof Float && parameterBean.getMaxDecimal() != null) {
                     BigDecimal b = BigDecimal.valueOf((double) (Float) value);
                     value = b.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
@@ -180,6 +202,37 @@ public class MelsecServiceImpl  implements PlcService {
 
     @Override
     public OperateResult writeDataToPlc(Object client, ParameterBean parameterBean) {
+        if (client instanceof MelsecMcNet){
+            OperateResult result = new OperateResult();
+            MelsecMcNet melsecMcNet = (MelsecMcNet) client;
+            switch (DataTypeEnum.getValues(parameterBean.getDataTypeId())){
+                case Int8:
+                case Int16:
+                    result = melsecMcNet.Write(parameterBean.getAddress(), Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()),parameterBean.getIsBigEndian()==1?true:false,2));
+                    break;
+                case Int32:
+                    result = melsecMcNet.Write(parameterBean.getAddress(),Integer.parseInt(parameterBean.getValue().toString()));
+                    break;
+                case Float:
+                    result = melsecMcNet.Write(parameterBean.getAddress(),Float.parseFloat(parameterBean.getValue().toString()));
+                    break;
+                case String:
+                    byte[] bytes = new byte[parameterBean.getSize() * 2];
+                    byte[] strBytes = parameterBean.getValue().toString().getBytes(StandardCharsets.UTF_8);
+                    for (int i=0;i<strBytes.length;i++){
+                        bytes[i] = strBytes[i];
+                    }
+                    result = melsecMcNet.Write(parameterBean.getAddress(),bytes);
+                    break;
+                case Boolean:
+                    result = melsecMcNet.Write(parameterBean.getAddress(),Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()),false,2));
+                default:
+                    break;
+            }
+            return result;
+        }else {
+            log.error("not melsecMcNet client");
+        }
         return null;
     }
 
