@@ -12,11 +12,26 @@ package com.ruhlamat.util;
  * jinchf 2022/8/11 create
  */
 public enum PlcServiceCodeEnum {
-
+    /**
+     * 西门子s7通讯协议
+     */
     SNAP7(1,"SNAP7"),
+    /**
+     * 三菱通讯协议
+     */
     MELSEC(5,"MELSEC"),
+    /**
+     * modbus通讯协议
+     */
     MODBUS(4,"MODBUS"),
-    OPCUA(2,"OPCUA");
+    /**
+     * OPCUA通讯协议
+     */
+    OPCUA(2,"OPCUA"),
+    /**
+     * ads 倍福通讯
+     */
+    ADS(10,"ADS");
 
     /**
      * 协议id

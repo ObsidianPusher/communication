@@ -15,6 +15,8 @@ import com.ruhlamat.util.PlcUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -107,6 +109,15 @@ public class Snap7ServiceImpl implements PlcService {
                     readReturnBean.setMessage("success");
                 }catch (Exception e){
                     readReturnBean.setMessage(e.getMessage());
+                    StackTraceElement stackTraceElement = e.getStackTrace()[0];
+                    StringWriter sw = new StringWriter();
+                    PrintWriter printWriter = new PrintWriter(sw);
+                    e.printStackTrace(printWriter);
+                    String message = "File=====" + stackTraceElement.getFileName() +
+                            "Line=====" + stackTraceElement.getLineNumber() +
+                            "Method=====" + stackTraceElement.getMethodName() +
+                            "程序异常栈信息=========" + sw;
+                    log.error(message);
                     log.error("SiemensS7Net analysis data exception error : " + e.getMessage());
                 }
             }else {
