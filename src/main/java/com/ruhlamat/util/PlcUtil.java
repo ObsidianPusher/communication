@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -40,6 +41,38 @@ public class PlcUtil {
                 break;
             case Float:
                 obj = Utility.ByteArray2Float(buffer);
+                break;
+            case String:
+                obj = new String(buffer);
+                break;
+            case Boolean:
+                obj = Utility.byteToBoolean(buffer,parameterBean.getBitNumber());
+                break;
+            case ByteArray:
+                obj = buffer;
+                break;
+            default:
+                break;
+        }
+        return obj;
+    }
+
+    public static Object melsecTypeConversion(ParameterBean parameterBean, byte[] buffer){
+        Object obj = null;
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int8:
+                obj = buffer[0];
+                break;
+            case Int16:
+            case Int32:
+                obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2Int(buffer,true):Utility.ByteArray2Int(buffer,false);
+                break;
+            case Float:
+                byte[] bytes = new byte[4];
+                for (int i=0;i< buffer.length;i++){
+                    bytes[i] = buffer[buffer.length-1-i];
+                }
+                obj = Utility.ByteArray2Float(bytes);
                 break;
             case String:
                 obj = new String(buffer);
