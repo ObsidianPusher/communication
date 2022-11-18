@@ -3,10 +3,7 @@ package com.ruhlamat.service.impl;
 import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.ModBus.ModbusTcpNet;
-import com.ruhlamat.bean.ParameterBean;
-import com.ruhlamat.bean.PlcBean;
-import com.ruhlamat.bean.ReadDataFromPlcBean;
-import com.ruhlamat.bean.ReadReturnBean;
+import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
@@ -35,16 +32,25 @@ import java.util.*;
 @Slf4j
 public class ModbusServiceImpl  implements PlcService {
     @Override
-    public Object connectionPlc(PlcBean plcBean) {
+    public ClientReturnBean connectionPlc(PlcBean plcBean) {
+        ClientReturnBean clientReturnBean = new ClientReturnBean();
         ModbusTcpNet modbusTcpNet = new ModbusTcpNet();
         modbusTcpNet.setIpAddress(plcBean.getIp());
         modbusTcpNet.setPort(plcBean.getPort());
         modbusTcpNet.setStation(plcBean.getStation());
-        OperateResult result = modbusTcpNet.ConnectServer();
-        if (!result.IsSuccess){
-            log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+        clientReturnBean.setIsConnected(true);
+        try {
+            OperateResult result = modbusTcpNet.ConnectServer();
+            if (!result.IsSuccess){
+                clientReturnBean.setIsConnected(false);
+                log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+            }
+        }catch (Exception e){
+            e.printStackTrace();
+            clientReturnBean.setIsConnected(false);
         }
-        return modbusTcpNet;
+        clientReturnBean.setObject(modbusTcpNet);
+        return clientReturnBean;
     }
 
     @Override

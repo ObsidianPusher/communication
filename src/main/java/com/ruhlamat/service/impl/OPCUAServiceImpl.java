@@ -1,10 +1,7 @@
 package com.ruhlamat.service.impl;
 
 import HslCommunication.Core.Types.OperateResult;
-import com.ruhlamat.bean.ParameterBean;
-import com.ruhlamat.bean.PlcBean;
-import com.ruhlamat.bean.ReadDataFromPlcBean;
-import com.ruhlamat.bean.ReadReturnBean;
+import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.KeyStoreLoader;
 import com.ruhlamat.util.PlcServiceCodeEnum;
@@ -53,7 +50,9 @@ public class OPCUAServiceImpl implements PlcService {
      * @return
      */
     @Override
-    public Object connectionPlc(PlcBean plcBean) {
+    public ClientReturnBean connectionPlc(PlcBean plcBean) {
+        ClientReturnBean clientReturnBean = new ClientReturnBean();
+        clientReturnBean.setIsConnected(true);
         OpcUaClient opcClient = null;
         try {
             Path securityTempDir = Paths.get(certPath, "security");
@@ -126,8 +125,10 @@ public class OPCUAServiceImpl implements PlcService {
         }catch (Exception e){
             StringWriter sw = PlcUtil.printError(e);
             log.error("connect opcua fail: " + sw);
+            clientReturnBean.setIsConnected(false);
         }
-        return opcClient;
+        clientReturnBean.setObject(opcClient);
+        return clientReturnBean;
     }
 
     /**

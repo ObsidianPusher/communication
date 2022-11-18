@@ -39,15 +39,24 @@ public class MelsecServiceImpl  implements PlcService {
     private static final Integer Other_MAX = 100;
 
     @Override
-    public Object connectionPlc(PlcBean plcBean) {
+    public ClientReturnBean connectionPlc(PlcBean plcBean) {
+        ClientReturnBean clientReturnBean = new ClientReturnBean();
         MelsecMcNet melsecMcNet = new MelsecMcNet();
         melsecMcNet.setIpAddress(plcBean.getIp());
         melsecMcNet.setPort(plcBean.getPort());
-        OperateResult result = melsecMcNet.ConnectServer();
-        if (!result.IsSuccess){
-            log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+        clientReturnBean.setIsConnected(true);
+        try {
+            OperateResult result = melsecMcNet.ConnectServer();
+            if (!result.IsSuccess){
+                clientReturnBean.setIsConnected(false);
+                log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+            }
+        }catch (Exception e){
+            e.printStackTrace();
+            clientReturnBean.setIsConnected(false);
         }
-        return melsecMcNet;
+        clientReturnBean.setObject(melsecMcNet);
+        return clientReturnBean;
     }
 
     @Override

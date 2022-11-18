@@ -1,10 +1,7 @@
 package com.ruhlamat.service;
 
 import HslCommunication.Core.Types.OperateResult;
-import com.ruhlamat.bean.ParameterBean;
-import com.ruhlamat.bean.PlcBean;
-import com.ruhlamat.bean.ReadDataFromPlcBean;
-import com.ruhlamat.bean.ReadReturnBean;
+import com.ruhlamat.bean.*;
 import com.ruhlamat.util.PlcServiceCodeEnum;
 
 import java.util.List;
@@ -19,7 +16,7 @@ public interface PlcService {
      * @param plcBean
      * @return
      */
-    Object connectionPlc(PlcBean plcBean);
+    ClientReturnBean connectionPlc(PlcBean plcBean);
 
     /**
      * 重连plc

@@ -4,10 +4,7 @@ import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.Profinet.Siemens.SiemensPLCS;
 import HslCommunication.Profinet.Siemens.SiemensS7Net;
-import com.ruhlamat.bean.ParameterBean;
-import com.ruhlamat.bean.PlcBean;
-import com.ruhlamat.bean.ReadDataFromPlcBean;
-import com.ruhlamat.bean.ReadReturnBean;
+import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
@@ -42,17 +39,25 @@ public class Snap7ServiceImpl implements PlcService {
      * @return
      */
     @Override
-    public Object connectionPlc(PlcBean plcBean){
+    public ClientReturnBean connectionPlc(PlcBean plcBean){
+        ClientReturnBean clientReturnBean = new ClientReturnBean();
         SiemensS7Net siemensS7Net = new SiemensS7Net(SiemensPLCS.S1500);
         siemensS7Net.setIpAddress(plcBean.getIp());
         siemensS7Net.setSlot(plcBean.getSlot());
         siemensS7Net.setRack(plcBean.getRack());
-        OperateResult result = siemensS7Net.ConnectServer();
-        if (!result.IsSuccess){
-            log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
-            return null;
+        clientReturnBean.setIsConnected(true);
+        try {
+            OperateResult result = siemensS7Net.ConnectServer();
+            if (!result.IsSuccess){
+                clientReturnBean.setIsConnected(false);
+                log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+result.ToMessageShowString());
+            }
+        }catch (Exception e){
+            e.printStackTrace();
+            clientReturnBean.setIsConnected(false);
         }
-        return siemensS7Net;
+        clientReturnBean.setObject(siemensS7Net);
+        return clientReturnBean;
     }
 
     /**

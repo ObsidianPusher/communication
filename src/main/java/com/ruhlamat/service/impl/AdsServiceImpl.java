@@ -2,10 +2,7 @@ package com.ruhlamat.service.impl;
 
 import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Profinet.Siemens.SiemensS7Net;
-import com.ruhlamat.bean.ParameterBean;
-import com.ruhlamat.bean.PlcBean;
-import com.ruhlamat.bean.ReadDataFromPlcBean;
-import com.ruhlamat.bean.ReadReturnBean;
+import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.*;
 import de.beckhoff.jni.Convert;
@@ -40,15 +37,18 @@ public class AdsServiceImpl implements PlcService {
      * @return
      */
     @Override
-    public Object connectionPlc(PlcBean plcBean) {
+    public ClientReturnBean connectionPlc(PlcBean plcBean) {
+        ClientReturnBean clientReturnBean = new ClientReturnBean();
+        clientReturnBean.setIsConnected(true);
         AdsFunctions adsFunctions = new AdsFunctions();
         try {
             adsFunctions.openPort(true,plcBean.getIp(),plcBean.getPort());
         } catch (AdsException e){
             log.error("ip:"+plcBean.getIp()+"；端口:"+plcBean.getPort()+":"+e.getErrorCode());
-            return null;
+            clientReturnBean.setIsConnected(false);
         }
-        return adsFunctions;
+        clientReturnBean.setObject(adsFunctions);
+        return clientReturnBean;
     }
 
     /**
