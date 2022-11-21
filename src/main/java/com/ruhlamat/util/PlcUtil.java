@@ -33,7 +33,7 @@ public class PlcUtil {
         Object obj = null;
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
-                obj = buffer[0];
+                obj = buffer[0] & 0xFF;
                 break;
             case Int16:
             case Int32:
@@ -61,7 +61,7 @@ public class PlcUtil {
         Object obj = null;
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
-                obj = buffer[0];
+                obj = buffer[0] & 0xFF;
                 break;
             case Int16:
             case Int32:
