@@ -6,13 +6,12 @@ import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.KeyStoreLoader;
 import com.ruhlamat.util.PlcServiceCodeEnum;
 import com.ruhlamat.util.PlcUtil;
-import com.ruhlamat.util.Utility;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfig;
 import org.eclipse.milo.opcua.sdk.client.api.identity.AnonymousProvider;
 import org.eclipse.milo.opcua.sdk.client.api.identity.UsernameProvider;
-import org.eclipse.milo.opcua.stack.client.UaTcpStackClient;
+import org.eclipse.milo.opcua.stack.client.DiscoveryClient;
 import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
 import org.eclipse.milo.opcua.stack.core.types.builtin.*;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger;
@@ -21,7 +20,6 @@ import org.eclipse.milo.opcua.stack.core.types.structured.EndpointDescription;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,65 +60,69 @@ public class OPCUAServiceImpl implements PlcService {
             }
             KeyStoreLoader loader = new KeyStoreLoader().load(securityTempDir,plcBean.getCertPassword(),plcBean.getIp(),plcBean.getCertName());
             //安全策略选择
-            EndpointDescription[] endpointDescription = UaTcpStackClient.getEndpoints(plcBean.getEndpointUrl()).get();
             OpcUaClientConfig config;
             if (Objects.equals(plcBean.getOpcuaEnableLogin(),1) && Objects.equals(plcBean.getOpcuaEnableCertificate(),0)){
-                //过滤掉不需要的安全策略，选择一个自己需要的安全策略
-                EndpointDescription endpoint = Arrays.stream(endpointDescription)
-                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getSecurityPolicyUri()))
-                        .findFirst().orElseThrow(() -> new Exception("no desired endpoints returned"));
-                config = OpcUaClientConfig.builder()
-                        .setApplicationName(LocalizedText.english("opcua"))
-                        .setApplicationUri("urn:JavaClient")
-                        .setIdentityProvider(new UsernameProvider(plcBean.getUserName(),plcBean.getPassword()))
-                        .setEndpoint(endpoint)
-                        .setRequestTimeout(UInteger.valueOf(50000))
-                        .build();
+                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
+                        endpoints ->
+                                endpoints.stream()
+                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
+                                        .findFirst(),
+                        configBuilder ->
+                                configBuilder
+                                        .setApplicationName(LocalizedText.english("opcua"))
+                                        .setApplicationUri("urn:JavaClient")
+                                        //访问方式
+                                        .setIdentityProvider(new UsernameProvider(plcBean.getUserName(),plcBean.getPassword()))
+                                        .setRequestTimeout(UInteger.valueOf(5000))
+                                        .build());
             }else if (Objects.equals(plcBean.getOpcuaEnableLogin(),1) && Objects.equals(plcBean.getOpcuaEnableCertificate(),1)){
-                config = OpcUaClientConfig.builder()
-                        .setApplicationName(LocalizedText.english("opcua"))
-                        .setApplicationUri("urn:JavaClient")
-                        .setCertificate(loader.getClientCertificate())
-                        .setKeyPair(loader.getClientKeyPair())
-                        .setIdentityProvider(new UsernameProvider(plcBean.getUserName(),plcBean.getPassword()))
-                        .setEndpoint(endpointDescription[0])
-                        .setRequestTimeout(UInteger.valueOf(50000))
-                        .build();
+                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
+                        endpoints ->
+                                endpoints.stream()
+                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
+                                        .findFirst(),
+                        configBuilder ->
+                                configBuilder
+                                        .setApplicationName(LocalizedText.english("opcua"))
+                                        .setApplicationUri("urn:JavaClient")
+                                        .setCertificate(loader.getClientCertificate())
+                                        .setKeyPair(loader.getClientKeyPair())
+                                        //访问方式
+                                        .setIdentityProvider(new UsernameProvider(plcBean.getUserName(),plcBean.getPassword()))
+                                        .setRequestTimeout(UInteger.valueOf(5000))
+                                        .build());
             }else if (Objects.equals(plcBean.getOpcuaEnableLogin(),0) && Objects.equals(plcBean.getOpcuaEnableCertificate(),1)){
-                config = OpcUaClientConfig.builder()
-                        .setApplicationName(LocalizedText.english("opcua"))
-                        .setApplicationUri("urn:JavaClient")
-                        .setCertificate(loader.getClientCertificate())
-                        .setKeyPair(loader.getClientKeyPair())
-                        .setIdentityProvider(new AnonymousProvider())
-                        .setEndpoint(endpointDescription[0])
-                        .setRequestTimeout(UInteger.valueOf(50000))
-                        .build();
+                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
+                        endpoints ->
+                                endpoints.stream()
+                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
+                                        .findFirst(),
+                        configBuilder ->
+                                configBuilder
+                                        .setApplicationName(LocalizedText.english("opcua"))
+                                        .setApplicationUri("urn:JavaClient")
+                                        .setCertificate(loader.getClientCertificate())
+                                        .setKeyPair(loader.getClientKeyPair())
+                                        //访问方式
+                                        .setIdentityProvider(new AnonymousProvider())
+                                        .setRequestTimeout(UInteger.valueOf(5000))
+                                        .build());
             }else {
                 //过滤掉不需要的安全策略，选择一个自己需要的安全策略
-                EndpointDescription endpoint = Arrays.stream(endpointDescription)
-                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getSecurityPolicyUri()))
-                        .findFirst().orElseThrow(() -> new Exception("no desired endpoints returned"));
-                config = OpcUaClientConfig.builder()
-                        .setApplicationName(LocalizedText.english("opcua"))
-                        .setApplicationUri("urn:JavaClient")
-                        .setIdentityProvider(new AnonymousProvider())
-                        .setEndpoint(endpoint)
-                        .setRequestTimeout(UInteger.valueOf(50000))
-                        .build();
+                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
+                        endpoints ->
+                                endpoints.stream()
+                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
+                                        .findFirst(),
+                        configBuilder ->
+                                configBuilder
+                                        .setApplicationName(LocalizedText.english("opcua"))
+                                        .setApplicationUri("urn:JavaClient")
+                                        //访问方式
+                                        .setIdentityProvider(new AnonymousProvider())
+                                        .setRequestTimeout(UInteger.valueOf(5000))
+                                        .build());
             }
-//            // 设置配置信息
-//            OpcUaClientConfig config = OpcUaClientConfig.builder()
-//                    .setApplicationName(LocalizedText.english("opcua"))
-////                    .setIdentityProvider(new AnonymousProvider())
-//                    .setApplicationUri("urn:JavaClient")
-//                    .setCertificate(loader.getClientCertificate())
-//                    .setKeyPair(loader.getClientKeyPair())
-//                    .setIdentityProvider(new UsernameProvider("shopworx","Entrib!23"))
-//                    .setEndpoint(endpoint)
-//                    .setRequestTimeout(UInteger.valueOf(50000))
-//                    .build();
-            opcClient = new OpcUaClient(config);
             opcClient.connect().get();
         }catch (Exception e){
             StringWriter sw = PlcUtil.printError(e);

@@ -103,11 +103,6 @@ public class MelsecServiceImpl  implements PlcService {
                             numbers = new short[]{};
                         }
                     }
-//                    short[] numbers = new short[numberList.size()];
-//                    for (int i=0;i<numberList.size();i++){
-//                        numbers[i] = numberList.get(i);
-//                    }
-//                    readOtherTag(melsecMcNet, tagsList,numbers,numberList,dbAddressValue,resultMap,sb);
                 }else {
                     int max = 0;
                     short[] numbers = {};
