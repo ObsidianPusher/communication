@@ -237,8 +237,8 @@ public class Snap7ServiceImpl implements PlcService {
                 }
                 break;
             case Boolean:
-                dbAddress = dbAddress + ".DBX" + parameterBean.getSnap7StartAddress() + "." + parameterBean.getSize();
-                boolean boolValue = Objects.equals(parameterBean.getValue(), 1);
+                dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress() + "." + parameterBean.getBitNumber();
+                boolean boolValue = Objects.equals(String.valueOf(parameterBean.getValue()), "1");
                 byte[] buffer = new byte[1];
                 if (boolValue){
                     buffer[0] = 1;
