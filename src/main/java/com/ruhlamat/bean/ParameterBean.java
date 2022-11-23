@@ -47,5 +47,7 @@ public class ParameterBean {
      */
     private Integer namespace;
     private String identifier;
+    private String struct;
+    private Integer sort;
 
 }

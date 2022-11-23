@@ -3,9 +3,7 @@ package com.ruhlamat.service.impl;
 import HslCommunication.Core.Types.OperateResult;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
-import com.ruhlamat.util.KeyStoreLoader;
-import com.ruhlamat.util.PlcServiceCodeEnum;
-import com.ruhlamat.util.PlcUtil;
+import com.ruhlamat.util.*;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfig;
@@ -19,12 +17,14 @@ import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
 import org.eclipse.milo.opcua.stack.core.types.structured.EndpointDescription;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 类 描 述：TODO
@@ -163,32 +163,99 @@ public class OPCUAServiceImpl implements PlcService {
         if (readDataFromPlcBean.getClient() instanceof OpcUaClient){
             Map<String,Object> errorMap = new HashMap<>();
             try {
+                // 批量参数列表读取
                 List<NodeId> nodeIdList = new ArrayList<>();
-                NodeId nodeId;
-                for (ParameterBean parameterBean : readDataFromPlcBean.getParameterBeanList()){
-                    nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getIdentifier());
-                    nodeIdList.add(nodeId);
-                }
-                OpcUaClient opcUaClient = (OpcUaClient) readDataFromPlcBean.getClient();
-                List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both,nodeIdList).get();
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0;i < readDataValueList.size();i++){
-                    DataValue dataValue = readDataValueList.get(i);
-                    ParameterBean parameterBean = readDataFromPlcBean.getParameterBeanList().get(i);
-                    if (dataValue.getStatusCode().getValue() == 0){
-                        if (Objects.equals(12,parameterBean.getDataType())){
-                            if (Objects.equals(dataValue.getValue().getValue(),true)){
-                                resultMap.put(parameterBean.getName(),1);
-                            }else {
-                                resultMap.put(parameterBean.getName(),0);
-                            }
-                        }else {
-                            resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
+                // 存放结构体读取数据
+                List<NodeId> nodeIdStructList = new ArrayList<>();
+                // 存放结构体数据 及其参数列表
+                List<OpcUaNodeIdBean> opcUaNodeIdBeans = new ArrayList<>();
+                List<ParameterBean> parameterBeans = readDataFromPlcBean.getParameterBeanList();
+                parameterBeans.forEach(parameterBean ->{
+                    NodeId nodeId;
+                    if (StringUtils.hasLength(parameterBean.getStruct())){
+                        // 按结构体区分 如果结构体有值 则按结构体去读取数据
+                        nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getStruct());
+                        if (!nodeIdStructList.contains(nodeId)){
+                            nodeIdStructList.add(nodeId);
+                            // 按顺序排放 nodeId 和对应的 parameterStructList
+                            List<ParameterBean> parameterList = parameterBeans.stream()
+                                    .filter((ParameterBean parameter) -> parameterBean.getStruct().equals(parameter.getStruct()))
+                                    .sorted(Comparator.comparing(ParameterBean :: getSort))
+                                    .collect(Collectors.toList());
+                            // 写入对象
+                            OpcUaNodeIdBean opcUaNodeIdBean = new OpcUaNodeIdBean()
+                                    .setNodeId(nodeId)
+                                    .setParameterBeanList(parameterList);
+                            opcUaNodeIdBeans.add(opcUaNodeIdBean);
                         }
                     }else {
-                        errorMap.put(parameterBean.getName(),dataValue.getStatusCode());
-                        sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
-                        log.error("read nodeId error: " + dataValue.getStatusCode());
+                        // 不按结构体去读 单个读取
+                        nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getIdentifier());
+                        nodeIdList.add(nodeId);
+                    }
+                });
+
+                OpcUaClient opcUaClient = (OpcUaClient) readDataFromPlcBean.getClient();
+                StringBuilder sb = new StringBuilder();
+                if (!nodeIdList.isEmpty()){
+                    // 单个读取 处理返回值
+                    List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both,nodeIdList).get();
+                    for (int i = 0;i < readDataValueList.size();i++){
+                        DataValue dataValue = readDataValueList.get(i);
+                        ParameterBean parameterBean = parameterBeans.get(i);
+                        if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
+                            if (Objects.equals(12,parameterBean.getDataType())){
+                                if (Objects.equals(dataValue.getValue().getValue(),true)){
+                                    resultMap.put(parameterBean.getName(),1);
+                                }else {
+                                    resultMap.put(parameterBean.getName(),0);
+                                }
+                            }else {
+                                resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
+                            }
+                        }else {
+                            errorMap.put(parameterBean.getName(),dataValue.getStatusCode());
+                            sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
+                            log.error("read nodeId error: " + dataValue.getStatusCode());
+                        }
+                    }
+                }
+                if (!nodeIdStructList.isEmpty()){
+                    // 批量读取 处理返回值
+                    List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both, nodeIdStructList).get();
+                    for (int i = 0;i < readDataValueList.size();i++){
+                        // 获取对应结构体的参数列表
+                        DataValue dataValue = readDataValueList.get(i);
+                        OpcUaNodeIdBean opcUaNodeIdBean = opcUaNodeIdBeans.get(i);
+                        List<ParameterBean> parameterBeanList = opcUaNodeIdBean.getParameterBeanList();
+                        NodeId structNodeId = opcUaNodeIdBean.getNodeId();
+                        if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
+                            // 如果不是结构体数据，就抛出异常
+                            if (! (dataValue.getValue().getValue() instanceof ExtensionObject)){
+                                errorMap.put(String.valueOf(structNodeId.getIdentifier()), "非标准结构体");
+                                sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("非标准结构体").append("\t");
+                                log.error("read nodeId error: " + "非标准结构体");
+                                break;
+                            }
+                            ByteString body = (ByteString) ((ExtensionObject) dataValue.getValue().getValue()).getBody();
+                            byte[] bytes = body.bytes();
+                            // 遍历参数列表 将返回的结构体的值与参数列表对应
+                            for (int j = 0; j < parameterBeanList.size(); j++){
+                                ParameterBean parameterBean = parameterBeanList.get(j);
+                                if (null == bytes || bytes.length == 0){
+                                    errorMap.put(String.valueOf(structNodeId.getIdentifier()), "byte数组为空");
+                                    sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("byte数组为空").append("\t");
+                                    log.error("read nodeId error: " + "byte数组为空");
+                                    break;
+                                }
+                                // 解析byte数组
+                                bytes = bytesToObj(resultMap, bytes, parameterBean);
+                            }
+                        }else {
+                            errorMap.put(String.valueOf(structNodeId.getIdentifier()),dataValue.getStatusCode());
+                            sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append(dataValue.getStatusCode()).append("\t");
+                            log.error("read nodeId error: " + dataValue.getStatusCode());
+                        }
                     }
                 }
                 if (Objects.equals(sb.toString(),"")){
@@ -209,6 +276,85 @@ public class OPCUAServiceImpl implements PlcService {
         }
 
         return readReturnBean;
+    }
+
+    /**
+     * 方法描述: opcuabyte转对应类型
+     * 创建时间: 2022/11/23 11:34
+     * @author: jinchf
+     * 修改历史: Who When What ---------- ------------- -----------------------------------
+     *
+     * @param resultMap
+ * @param bytes
+ * @param parameterBean
+     * @return byte[]
+     */
+    private static byte[] bytesToObj(Map<String, Object> resultMap, byte[] bytes, ParameterBean parameterBean) {
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int16:
+                // int 读2位
+                byte[] int16Byte = Arrays.copyOfRange(bytes, 0, 2);
+                // 解析int
+                ParameterBean parameterBeanInt16 = new ParameterBean();
+                parameterBeanInt16.setDataType(DataTypeEnum.Int16.getValue());
+                parameterBeanInt16.setIsBigEndian(parameterBean.getIsBigEndian());
+                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.typeConversion(parameterBeanInt16,int16Byte).toString()));
+                if (2 < bytes.length){
+                    bytes = Arrays.copyOfRange(bytes, 2, bytes.length);
+                }
+                break;
+            case Int32:
+                // dint 读4位
+                byte[] int32Byte = Arrays.copyOfRange(bytes, 0, 4);
+                // 解析dint
+                ParameterBean parameterBeanInt32 = new ParameterBean();
+                parameterBeanInt32.setDataType(DataTypeEnum.Int32.getValue());
+                parameterBeanInt32.setIsBigEndian(parameterBean.getIsBigEndian());
+                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.typeConversion(parameterBeanInt32,int32Byte).toString()));
+                if (4 <  bytes.length){
+                    bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
+                }
+                break;
+            case Float:
+                // float 读4位
+                byte[] floatByte = Arrays.copyOfRange(bytes, 0, 4);
+                // 解析float
+                ParameterBean length = new ParameterBean();
+                length.setDataType(DataTypeEnum.Float.getValue());
+                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.typeConversion(length,floatByte).toString()));
+                if (4 <  bytes.length){
+                    bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
+                }
+                break;
+            case String:
+                // 如果是String 按顺序读4位 拿实际长度   根据实际长度 再往后拿几位 转string
+                byte[] strLengthByte = Arrays.copyOfRange(bytes, 0, 4);
+                // 解析字符串长度
+                int strLength =  (int) (strLengthByte[0] & 0xFF) | (strLengthByte[1] & 0xFF) | (strLengthByte[2] & 0xFF)| (strLengthByte[3] & 0xFF);
+                if (0 != strLength){
+                    bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
+                    // 截取对应长度转为string
+                    byte[] strByte = Arrays.copyOfRange(bytes, 0, strLength);
+                    resultMap.put(parameterBean.getName(),new String(strByte));
+                }else {
+                    resultMap.put(parameterBean.getName(), "");
+                }
+                if (strLength < bytes.length){
+                    bytes = Arrays.copyOfRange(bytes, strLength, bytes.length);
+                }
+                break;
+            case Boolean:
+                // 如果是布尔类型 按顺序 读1位
+                resultMap.put(parameterBean.getName(), bytes[0]);
+                // 截取剩下的
+                if (1 < bytes.length){
+                    bytes = Arrays.copyOfRange(bytes, 1, bytes.length);
+                }
+                break;
+            default:
+                break;
+        }
+        return bytes;
     }
 
     /**
