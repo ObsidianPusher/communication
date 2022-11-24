@@ -165,6 +165,8 @@ public class OPCUAServiceImpl implements PlcService {
             try {
                 // 批量参数列表读取
                 List<NodeId> nodeIdList = new ArrayList<>();
+                // 批量参数列表读取
+                List<ParameterBean> nodeIdParameterBeanList = new ArrayList<>();
                 // 存放结构体读取数据
                 List<NodeId> nodeIdStructList = new ArrayList<>();
                 // 存放结构体数据 及其参数列表
@@ -192,6 +194,7 @@ public class OPCUAServiceImpl implements PlcService {
                         // 不按结构体去读 单个读取
                         nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getIdentifier());
                         nodeIdList.add(nodeId);
+                        nodeIdParameterBeanList.add(parameterBean);
                     }
                 });
 
@@ -202,7 +205,7 @@ public class OPCUAServiceImpl implements PlcService {
                     List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both,nodeIdList).get();
                     for (int i = 0;i < readDataValueList.size();i++){
                         DataValue dataValue = readDataValueList.get(i);
-                        ParameterBean parameterBean = parameterBeans.get(i);
+                        ParameterBean parameterBean = nodeIdParameterBeanList.get(i);
                         if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
                             if (Objects.equals(12,parameterBean.getDataType())){
                                 if (Objects.equals(dataValue.getValue().getValue(),true)){
@@ -330,9 +333,9 @@ public class OPCUAServiceImpl implements PlcService {
                 // 如果是String 按顺序读4位 拿实际长度   根据实际长度 再往后拿几位 转string
                 byte[] strLengthByte = Arrays.copyOfRange(bytes, 0, 4);
                 // 解析字符串长度
-                int strLength =  (int) (strLengthByte[0] & 0xFF) | (strLengthByte[1] & 0xFF) | (strLengthByte[2] & 0xFF)| (strLengthByte[3] & 0xFF);
+                int strLength = (strLengthByte[0] & 0xFF) | (strLengthByte[1] & 0xFF) | (strLengthByte[2] & 0xFF)| (strLengthByte[3] & 0xFF);
+                bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
                 if (0 != strLength){
-                    bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
                     // 截取对应长度转为string
                     byte[] strByte = Arrays.copyOfRange(bytes, 0, strLength);
                     resultMap.put(parameterBean.getName(),new String(strByte));
