@@ -18,6 +18,7 @@ import lombok.ToString;
 @ToString
 public class ParameterBean {
     private String name;
+    private String categoryId;
     /**
      * snap7
      */
