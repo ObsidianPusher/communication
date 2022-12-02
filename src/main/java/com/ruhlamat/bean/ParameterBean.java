@@ -20,6 +20,10 @@ public class ParameterBean {
     private String name;
     private String categoryNum;
     /**
+     * 触发当前事件的  categoryNumber
+     */
+    private String eventCategoryNumber;
+    /**
      * snap7
      */
     private Integer snap7StartAddress;
