@@ -220,6 +220,7 @@ public class OPCUAServiceImpl implements PlcService {
                             errorMap.put(parameterBean.getName(),dataValue.getStatusCode());
                             sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
                             log.error("read nodeId error: " + dataValue.getStatusCode());
+                            log.error(sb.toString());
                         }
                     }
                 }
@@ -238,10 +239,14 @@ public class OPCUAServiceImpl implements PlcService {
                                 errorMap.put(String.valueOf(structNodeId.getIdentifier()), "非标准结构体");
                                 sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("非标准结构体").append("\t");
                                 log.error("read nodeId error: " + "非标准结构体");
+                                log.error(sb.toString());
                                 break;
                             }
                             ByteString body = (ByteString) ((ExtensionObject) dataValue.getValue().getValue()).getBody();
                             byte[] bytes = body.bytes();
+                            if (Objects.equals("\"DB_St10_ShW_ProcessData\".\"ProcData\"",structNodeId.getIdentifier())){
+                                log.info(Arrays.toString(bytes));
+                            }
                             // 遍历参数列表 将返回的结构体的值与参数列表对应
                             for (int j = 0; j < parameterBeanList.size(); j++){
                                 ParameterBean parameterBean = parameterBeanList.get(j);
@@ -249,6 +254,7 @@ public class OPCUAServiceImpl implements PlcService {
                                     errorMap.put(String.valueOf(structNodeId.getIdentifier()), "byte数组为空");
                                     sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("byte数组为空").append("\t");
                                     log.error("read nodeId error: " + "byte数组为空");
+                                    log.error(sb.toString());
                                     break;
                                 }
                                 // 解析byte数组
@@ -258,6 +264,7 @@ public class OPCUAServiceImpl implements PlcService {
                             errorMap.put(String.valueOf(structNodeId.getIdentifier()),dataValue.getStatusCode());
                             sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append(dataValue.getStatusCode()).append("\t");
                             log.error("read nodeId error: " + dataValue.getStatusCode());
+                            log.error(sb.toString());
                         }
                     }
                 }
@@ -321,10 +328,11 @@ public class OPCUAServiceImpl implements PlcService {
             case Float:
                 // float 读4位
                 byte[] floatByte = Arrays.copyOfRange(bytes, 0, 4);
+                System.out.println();
                 // 解析float
                 ParameterBean length = new ParameterBean();
                 length.setDataType(DataTypeEnum.Float.getValue());
-                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.typeConversion(length,floatByte).toString()));
+                resultMap.put(parameterBean.getName(), Float.parseFloat(PlcUtil.typeConversion(length,floatByte).toString()));
                 if (4 <  bytes.length){
                     bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
                 }

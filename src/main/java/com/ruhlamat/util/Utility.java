@@ -184,27 +184,19 @@ public class Utility {
      * @return float
      */
     public static float ByteArray2Float(byte[] ary) {
-        boolean isTrue;
-        if (ary[0] < 0){
-            isTrue = false;
-        }else {
-            isTrue = true;
+        byte[] bytes = new byte[4];
+        for (int i =0;i<ary.length;i++){
+            bytes[3-i] = ary[i];
+            log.info("float ==== " + (3-i) + "   " + ary[i]);
         }
-        byte[] data;
-        if (isTrue){
-            data = new byte[4];
-        }else {
-            data  = new byte[4];
-            data[0] = -1;
-            data[1] = -1;
-            data[2] = -1;
-            data[3] = -1;
-        }
-        int length = 4-ary.length;
-        for (int i=0;i<ary.length;i++){
-            data[length+i] = ary[i];
-        }
-        return ByteBuffer.wrap(data).getFloat();
+        log.info("float value ==== " + ByteBuffer.wrap(bytes).getFloat());
+        return ByteBuffer.wrap(bytes).getFloat();
+    }
+
+    public static void main(String[] args) {
+        byte[] bytes = new byte[]{30,-80,5,66};
+        bytes = new byte[]{66,5,-80,30};
+        System.out.println(ByteBuffer.wrap(bytes).getFloat());
     }
 
     /**
