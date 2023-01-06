@@ -187,9 +187,7 @@ public class Utility {
         byte[] bytes = new byte[4];
         for (int i =0;i<ary.length;i++){
             bytes[3-i] = ary[i];
-            log.info("float ==== " + (3-i) + "   " + ary[i]);
         }
-        log.info("float value ==== " + ByteBuffer.wrap(bytes).getFloat());
         return ByteBuffer.wrap(bytes).getFloat();
     }
 
