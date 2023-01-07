@@ -40,6 +40,40 @@ public class PlcUtil {
                 obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2Int(buffer,true):Utility.ByteArray2Int(buffer,false);
                 break;
             case Float:
+                obj = Utility.ByteArray2FloatNoChange(buffer);
+                break;
+            case String:
+                obj = new String(buffer);
+                break;
+            case Boolean:
+                obj = Utility.byteToBoolean(buffer,parameterBean.getBitNumber());
+                break;
+            case ByteArray:
+                obj = buffer;
+                break;
+            default:
+                break;
+        }
+        return obj;
+    }
+
+    /**
+     * opcUa类型转换
+     * @param parameterBean
+     * @param buffer
+     * @return
+     */
+    public static Object opcUaTypeConversion(ParameterBean parameterBean, byte[] buffer){
+        Object obj = null;
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int8:
+                obj = buffer[0] & 0xFF;
+                break;
+            case Int16:
+            case Int32:
+                obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2Int(buffer,true):Utility.ByteArray2Int(buffer,false);
+                break;
+            case Float:
                 obj = Utility.ByteArray2Float(buffer);
                 break;
             case String:

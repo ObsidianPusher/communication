@@ -308,7 +308,7 @@ public class OPCUAServiceImpl implements PlcService {
                 ParameterBean parameterBeanInt16 = new ParameterBean();
                 parameterBeanInt16.setDataType(DataTypeEnum.Int16.getValue());
                 parameterBeanInt16.setIsBigEndian(parameterBean.getIsBigEndian());
-                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.typeConversion(parameterBeanInt16,int16Byte).toString()));
+                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.opcUaTypeConversion(parameterBeanInt16,int16Byte).toString()));
                 if (2 < bytes.length){
                     bytes = Arrays.copyOfRange(bytes, 2, bytes.length);
                 }
@@ -320,7 +320,7 @@ public class OPCUAServiceImpl implements PlcService {
                 ParameterBean parameterBeanInt32 = new ParameterBean();
                 parameterBeanInt32.setDataType(DataTypeEnum.Int32.getValue());
                 parameterBeanInt32.setIsBigEndian(parameterBean.getIsBigEndian());
-                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.typeConversion(parameterBeanInt32,int32Byte).toString()));
+                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.opcUaTypeConversion(parameterBeanInt32,int32Byte).toString()));
                 if (4 <  bytes.length){
                     bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
                 }
@@ -328,11 +328,10 @@ public class OPCUAServiceImpl implements PlcService {
             case Float:
                 // float 读4位
                 byte[] floatByte = Arrays.copyOfRange(bytes, 0, 4);
-                System.out.println();
                 // 解析float
                 ParameterBean length = new ParameterBean();
                 length.setDataType(DataTypeEnum.Float.getValue());
-                resultMap.put(parameterBean.getName(), Float.parseFloat(PlcUtil.typeConversion(length,floatByte).toString()));
+                resultMap.put(parameterBean.getName(), Float.parseFloat(PlcUtil.opcUaTypeConversion(length,floatByte).toString()));
                 if (4 <  bytes.length){
                     bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
                 }
