@@ -40,8 +40,7 @@ public class PlcUtil {
                 obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2Int(buffer,true):Utility.ByteArray2Int(buffer,false);
                 break;
             case Float:
-                buffer = Utility.isBigEndingByte(buffer,parameterBean.getIsBigEndian()==1);
-                obj = Utility.ByteArray2FloatNoChange(buffer);
+                obj = Utility.ByteArray2Float(buffer);
                 break;
             case String:
                 obj = new String(buffer);

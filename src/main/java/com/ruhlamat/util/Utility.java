@@ -191,15 +191,6 @@ public class Utility {
         return ByteBuffer.wrap(bytes).getFloat();
     }
 
-    /**
-     * 将byte[]转成float 不转换
-     * @param ary
-     * @return float
-     */
-    public static float ByteArray2FloatNoChange(byte[] ary) {
-        return ByteBuffer.wrap(ary).getFloat();
-    }
-
     public static void main(String[] args) {
         byte[] bytes = new byte[]{30,-80,5,66};
         bytes = new byte[]{66,5,-80,30};
