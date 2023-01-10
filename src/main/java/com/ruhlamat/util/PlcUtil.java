@@ -144,7 +144,7 @@ public class PlcUtil {
             case Float:
                 buffer = Utility.isBigEnding(buffer,true);
                 buffer = Utility.isBigEndingByte(buffer,true);
-                obj = Utility.ByteArray2Float(buffer);
+                obj = Utility.ByteArray2FloatNoChange(buffer);
                 break;
             case String:
                 buffer = Utility.isBigEnding(buffer,true);
