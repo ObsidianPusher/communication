@@ -31,6 +31,7 @@ public class ParameterBean {
      * modbus
      */
     private Integer modbusStartAddress;
+    private Integer modbusGroup;
     private Integer dbAddress;
     private Integer dataType;
     private Integer size;
