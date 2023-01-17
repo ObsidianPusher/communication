@@ -191,11 +191,6 @@ public class Utility {
         return ByteBuffer.wrap(bytes).getFloat();
     }
 
-    public static void main(String[] args) {
-        byte[] bytes = new byte[]{30,-80,5,66};
-        bytes = new byte[]{66,5,-80,30};
-        System.out.println(ByteBuffer.wrap(bytes).getFloat());
-    }
 
     /**
      * boolean类型，byte转int

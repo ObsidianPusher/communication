@@ -301,6 +301,18 @@ public class OPCUAServiceImpl implements PlcService {
      */
     private static byte[] bytesToObj(Map<String, Object> resultMap, byte[] bytes, ParameterBean parameterBean) {
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int8:
+                // int 读2位
+                byte[] int8Byte = Arrays.copyOfRange(bytes, 0, 1);
+                // 解析int
+                ParameterBean parameterBeanInt8 = new ParameterBean();
+                parameterBeanInt8.setDataType(DataTypeEnum.Int8.getValue());
+                parameterBeanInt8.setIsBigEndian(parameterBean.getIsBigEndian());
+                resultMap.put(parameterBean.getName(), Integer.parseInt(PlcUtil.typeConversion(parameterBeanInt8,int8Byte).toString()));
+                if (1 < bytes.length){
+                    bytes = Arrays.copyOfRange(bytes, 1, bytes.length);
+                }
+                break;
             case Int16:
                 // int 读2位
                 byte[] int16Byte = Arrays.copyOfRange(bytes, 0, 2);
