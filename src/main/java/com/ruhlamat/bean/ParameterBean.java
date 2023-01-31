@@ -54,5 +54,5 @@ public class ParameterBean {
     private String identifier;
     private String struct;
     private Integer sort;
-
+    private Integer isArraySort;
 }
