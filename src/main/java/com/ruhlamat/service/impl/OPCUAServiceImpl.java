@@ -42,6 +42,9 @@ import java.util.stream.Collectors;
 public class OPCUAServiceImpl implements PlcService {
     @Value("${plc.cert.path}")
     private String certPath;
+
+    @Value("${plc.parameter.name}")
+    private String parameterName;
     /**
      * 连接opcua 客户端
      * @param plcBean
@@ -244,7 +247,7 @@ public class OPCUAServiceImpl implements PlcService {
                             }
                             ByteString body = (ByteString) ((ExtensionObject) dataValue.getValue().getValue()).getBody();
                             byte[] bytes = body.bytes();
-                            if (Objects.equals("\"DB_St20_ShW_ProcessData\".\"ProcData\".\"01_CamCheckPins\"",structNodeId.getIdentifier())){
+                            if (Objects.equals(parameterName,structNodeId.getIdentifier())){
                                 log.info(Arrays.toString(bytes));
                             }
                             Integer isArraySort = null;
@@ -260,6 +263,9 @@ public class OPCUAServiceImpl implements PlcService {
                                 }
                                 if (!Objects.equals(isArraySort,parameterBean.getIsArraySort()) && parameterBean.getIsArraySort() != null){
                                     bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
+                                    if (Objects.equals(parameterName,structNodeId.getIdentifier())){
+                                        log.info("array read====" + Arrays.toString(bytes));
+                                    }
                                 }
                                 isArraySort = parameterBean.getIsArraySort();
                                 // 解析byte数组
@@ -343,6 +349,7 @@ public class OPCUAServiceImpl implements PlcService {
                 }
                 break;
             case Float:
+            case Double:
                 // float 读4位
                 byte[] floatByte = Arrays.copyOfRange(bytes, 0, 4);
                 System.out.println();
