@@ -228,7 +228,7 @@ public class Snap7ServiceImpl implements PlcService {
                 result = siemensS7Net.Write(dbAddress,Float.parseFloat(parameterBean.getValue().toString()));
                 break;
             case String:
-                String size = dbAddress + ".DBW" + parameterBean.getSnap7StartAddress() + ".0";
+                String size = dbAddress + ".DBW" + (parameterBean.getSnap7StartAddress() + 2) + ".0";
                 int length = parameterBean.getValue().toString().length();
                 siemensS7Net.Write(size,length);
                 if (length > 0){
