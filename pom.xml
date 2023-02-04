@@ -8,7 +8,7 @@
     </parent>
     <groupId>com.ruhlamat</groupId>
     <artifactId>communication</artifactId>
-    <version>1.6.1-borgWarner</version>
+    <version>1.7.0</version>
     <name>communication</name>
     <description>communication</description>
     <properties>
