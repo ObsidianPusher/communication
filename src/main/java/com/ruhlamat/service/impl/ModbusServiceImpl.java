@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 类 描 述：TODO
@@ -67,38 +68,78 @@ public class ModbusServiceImpl  implements PlcService {
     @Override
     public ReadReturnBean readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
         Object client = readDataFromPlcBean.getClient();
-        List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
+        List<ParameterBean> parameterBeans = readDataFromPlcBean.getParameterBeanList();
+        List<ParameterBean> parameterBeanNoGroup = new ArrayList<>();
+        List<ParameterBean> parameterBeanGroup = new ArrayList<>();
+        // 拆分分组
+        parameterBeans.forEach(parameterBean ->{
+            if (null != parameterBean.getModbusGroup()){
+                parameterBeanGroup.add(parameterBean);
+            }else {
+                parameterBeanNoGroup.add(parameterBean);
+            }
+        });
         ReadReturnBean readReturnBean = new ReadReturnBean();
         readReturnBean.setReadStatus(false);
+        Map<String, Object> readMap = new HashMap<>();
         if (client instanceof ModbusTcpNet){
-            Map<String,Object> errorMap = new HashMap<>();
-            // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
-            parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getModbusStartAddress));
-            Integer startAddress = parameterBeanList.get(0).getModbusStartAddress();
-            ParameterBean lastBean = parameterBeanList.get(parameterBeanList.size() - 1);
-            int size = lastBean.getModbusStartAddress() + lastBean.getSize() - startAddress;
             ModbusTcpNet modbusTcpNet = (ModbusTcpNet) client;
-            // 调用modbus协议读取信息
-            OperateResultExOne<byte[]> read = modbusTcpNet.Read(String.valueOf(startAddress), (short) Integer.parseInt(String.valueOf(size)));
-            if (read.IsSuccess){
-                try {
-                    Map<String, Object> readMap = readPlc(parameterBeanList, read.Content, startAddress);
-                    readReturnBean.setReadStatus(true);
-                    readReturnBean.setReadMap(readMap);
-                    readReturnBean.setMessage("success");
-                }catch (Exception e){
-                    readReturnBean.setMessage(e.getMessage());
-                    log.error("ModbusTcpNet analysis data exception error : " + e.getMessage());
+            // 不按分组 一次读
+            if (!parameterBeanNoGroup.isEmpty()){
+                Map<String, Object> noGroupMap = modbusReadPlc(modbusTcpNet, readReturnBean, parameterBeanNoGroup);
+                if (null != noGroupMap){
+                    readMap.putAll(noGroupMap);
                 }
-            }else {
-                readReturnBean.setMessage(read.Message);
-                log.error("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
+                if (!readReturnBean.getReadStatus()){
+                    return readReturnBean;
+                }
             }
+            // 按分组 多次读
+            if (!parameterBeanGroup.isEmpty()){
+                Map<Integer, List<ParameterBean>> groupParameterBeans = parameterBeanGroup.stream().collect(Collectors.groupingBy(ParameterBean::getModbusGroup));
+                for (Integer modbusGroup : groupParameterBeans.keySet()){
+                    List<ParameterBean> parameterBeanList = groupParameterBeans.get(modbusGroup);
+                    Map<String, Object> groupMap = modbusReadPlc(modbusTcpNet, readReturnBean, parameterBeanList);
+                    if (null != groupMap){
+                        readMap.putAll(groupMap);
+                    }
+                    if (!readReturnBean.getReadStatus()){
+                        return readReturnBean;
+                    }
+                }
+            }
+            readReturnBean.setReadMap(readMap);
         }else {
             readReturnBean.setMessage("not ModbusTcpNet client");
             log.error("not ModbusTcpNet client");
         }
         return readReturnBean;
+    }
+
+    private Map<String, Object> modbusReadPlc(ModbusTcpNet modbusTcpNet, ReadReturnBean readReturnBean, List<ParameterBean> parameterBeanList) {
+        Map<String, Object> readMap = null;
+        // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
+        parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getModbusStartAddress));
+        Integer startAddress = parameterBeanList.get(0).getModbusStartAddress();
+        ParameterBean lastBean = parameterBeanList.get(parameterBeanList.size() - 1);
+        int size = lastBean.getModbusStartAddress() + lastBean.getSize() - startAddress;
+        // 调用modbus协议读取信息
+        OperateResultExOne<byte[]> read = modbusTcpNet.Read(String.valueOf(startAddress), (short) Integer.parseInt(String.valueOf(size)));
+        if (read.IsSuccess){
+            try {
+                readMap = readPlc(parameterBeanList, read.Content, startAddress);
+                readReturnBean.setReadStatus(true);
+                readReturnBean.setMessage("success");
+            }catch (Exception e){
+                readReturnBean.setReadStatus(false);
+                readReturnBean.setMessage(e.getMessage());
+                log.error("ModbusTcpNet analysis data exception error : " + e.getMessage());
+            }
+        }else {
+            readReturnBean.setMessage(read.Message);
+            log.error("ModbusTcpNet read error :" + read.Message + " plc ip :" + modbusTcpNet.getIpAddress());
+        }
+        return readMap;
     }
 
     /**
