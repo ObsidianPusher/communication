@@ -193,7 +193,7 @@ public class PlcUtil {
                 obj = parameterBean.getValue();
                 break;
             case Boolean:
-                if (Objects.equals(parameterBean.getValue(),1)){
+                if (Objects.equals(String.valueOf(parameterBean.getValue()),"1")){
                     obj = true;
                 }else {
                     obj = false;

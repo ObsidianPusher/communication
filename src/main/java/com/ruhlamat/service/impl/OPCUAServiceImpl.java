@@ -269,7 +269,12 @@ public class OPCUAServiceImpl implements PlcService {
                                 }
                                 isArraySort = parameterBean.getIsArraySort();
                                 // 解析byte数组
-                                bytes = bytesToObj(resultMap, bytes, parameterBean);
+                                try {
+                                    bytes = bytesToObj(resultMap, bytes, parameterBean);
+                                }catch (Exception e){
+                                    log.error("read error====" + e.getMessage());
+                                    log.error("read error === " + parameterBean.toString());
+                                }
                             }
                         }else {
                             errorMap.put(String.valueOf(structNodeId.getIdentifier()),dataValue.getStatusCode());
