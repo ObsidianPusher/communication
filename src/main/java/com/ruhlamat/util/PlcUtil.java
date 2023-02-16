@@ -199,6 +199,8 @@ public class PlcUtil {
                     obj = false;
                 }
                 break;
+            case Double:
+                obj = Double.parseDouble(parameterBean.getValue().toString());
             default:
                 break;
         }
