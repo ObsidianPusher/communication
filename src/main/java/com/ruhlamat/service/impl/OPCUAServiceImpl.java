@@ -220,7 +220,7 @@ public class OPCUAServiceImpl implements PlcService {
                                 resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
                             }
                         }else {
-                            errorMap.put(parameterBean.getName(),dataValue.getStatusCode());
+                            errorMap.put(parameterBean.getStruct(),dataValue.getStatusCode());
                             sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
                             log.error("read nodeId error: " + dataValue.getStatusCode());
                             log.error(sb.toString());
@@ -272,12 +272,17 @@ public class OPCUAServiceImpl implements PlcService {
                                 try {
                                     bytes = bytesToObj(resultMap, bytes, parameterBean);
                                 }catch (Exception e){
+                                    if (e instanceof ArrayIndexOutOfBoundsException){
+                                        errorMap.put(String.valueOf(structNodeId.getIdentifier()),"解析数组越界");
+                                    } else {
+                                        errorMap.put(String.valueOf(structNodeId.getIdentifier()),"数组解析失败");
+                                    }
                                     log.error("read error====" + e.getMessage());
                                     log.error("read error === " + parameterBean.toString());
                                 }
                             }
                         }else {
-                            errorMap.put(String.valueOf(structNodeId.getIdentifier()),dataValue.getStatusCode());
+                            errorMap.put(String.valueOf(structNodeId.getIdentifier()),"读取出错，code:"+ dataValue.getStatusCode());
                             sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append(dataValue.getStatusCode()).append("\t");
                             log.error("read nodeId error: " + dataValue.getStatusCode());
                             log.error(sb.toString());
