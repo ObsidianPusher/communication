@@ -206,38 +206,69 @@ public class MelsecServiceImpl  implements PlcService {
 
     @Override
     public OperateResult writeDataToPlc(Object client, ParameterBean parameterBean) {
+        OperateResult result = null;
         if (client instanceof MelsecMcNet){
-            OperateResult result = new OperateResult();
             MelsecMcNet melsecMcNet = (MelsecMcNet) client;
-            switch (DataTypeEnum.getValues(parameterBean.getDataTypeId())){
-                case Int8:
-                case Int16:
-                    result = melsecMcNet.Write(parameterBean.getAddress(), Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()),parameterBean.getIsBigEndian()==1?true:false,2));
-                    break;
-                case Int32:
-                    result = melsecMcNet.Write(parameterBean.getAddress(),Integer.parseInt(parameterBean.getValue().toString()));
-                    break;
-                case Float:
-                    result = melsecMcNet.Write(parameterBean.getAddress(),Float.parseFloat(parameterBean.getValue().toString()));
-                    break;
-                case String:
-                    byte[] bytes = new byte[parameterBean.getSize() * 2];
-                    byte[] strBytes = parameterBean.getValue().toString().getBytes(StandardCharsets.UTF_8);
-                    for (int i=0;i<strBytes.length;i++){
-                        bytes[i] = strBytes[i];
-                    }
-                    result = melsecMcNet.Write(parameterBean.getAddress(),bytes);
-                    break;
-                case Boolean:
-                    result = melsecMcNet.Write(parameterBean.getAddress(),Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()),false,2));
-                default:
-                    break;
-            }
+            result = writeToPlc(melsecMcNet,parameterBean);
             return result;
         }else {
             log.error("not melsecMcNet client");
         }
         return null;
+    }
+
+    /**
+     * 批量写入plc
+     * @param client
+     * @param parameterBeanList
+     * @return
+     */
+    @Override
+    public Object writeDataListToPlc(Object client, List<ParameterBean> parameterBeanList) {
+        List<OperateResult> operateResultList = null;
+        if (client instanceof MelsecMcNet){
+            operateResultList = new ArrayList<>();
+            for (ParameterBean parameterBean : parameterBeanList){
+                OperateResult result = writeDataToPlc(client, parameterBean);
+                operateResultList.add(result);
+            }
+        }
+        return operateResultList;
+    }
+
+    /**
+     * 写入plc
+     * @param melsecMcNet
+     * @param parameterBean
+     * @return
+     */
+    private OperateResult writeToPlc(MelsecMcNet melsecMcNet, ParameterBean parameterBean){
+        OperateResult result = new OperateResult();
+        switch (DataTypeEnum.getValues(parameterBean.getDataTypeId())){
+            case Int8:
+            case Int16:
+                result = melsecMcNet.Write(parameterBean.getAddress(), Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()),parameterBean.getIsBigEndian()==1?true:false,2));
+                break;
+            case Int32:
+                result = melsecMcNet.Write(parameterBean.getAddress(),Integer.parseInt(parameterBean.getValue().toString()));
+                break;
+            case Float:
+                result = melsecMcNet.Write(parameterBean.getAddress(),Float.parseFloat(parameterBean.getValue().toString()));
+                break;
+            case String:
+                byte[] bytes = new byte[parameterBean.getSize() * 2];
+                byte[] strBytes = parameterBean.getValue().toString().getBytes(StandardCharsets.UTF_8);
+                for (int i=0;i<strBytes.length;i++){
+                    bytes[i] = strBytes[i];
+                }
+                result = melsecMcNet.Write(parameterBean.getAddress(),bytes);
+                break;
+            case Boolean:
+                result = melsecMcNet.Write(parameterBean.getAddress(),Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()),false,2));
+            default:
+                break;
+        }
+        return result;
     }
 
     @Override

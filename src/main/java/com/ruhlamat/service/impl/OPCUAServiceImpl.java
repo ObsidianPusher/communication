@@ -418,6 +418,34 @@ public class OPCUAServiceImpl implements PlcService {
         return statusCode;
     }
 
+    /**
+     * 批量写入plc
+     * @param client
+     * @param parameterBeanList
+     * @return
+     */
+    @Override
+    public Object writeDataListToPlc(Object client, List<ParameterBean> parameterBeanList) {
+        List<StatusCode> statusCodeList = null;
+        try {
+            OpcUaClient opcUaClient = (OpcUaClient) client;
+            List<NodeId> nodeIdList = new ArrayList<>();
+            List<DataValue> dataValueList = new ArrayList<>();
+            for (ParameterBean parameterBean : parameterBeanList){
+                NodeId nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getIdentifier());
+                Object value = PlcUtil.setValue(parameterBean);
+                DataValue dataValue = new DataValue(new Variant(value), null, null);
+                nodeIdList.add(nodeId);
+                dataValueList.add(dataValue);
+            }
+            statusCodeList = opcUaClient.writeValues(nodeIdList,dataValueList).get();
+        }catch (Exception e){
+            StringWriter sw = PlcUtil.printError(e);
+            log.error("write opcua data error:" + sw);
+        }
+        return statusCodeList;
+    }
+
     @Override
     public String getCode() {
         return PlcServiceCodeEnum.OPCUA.protocolName();

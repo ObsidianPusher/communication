@@ -12,10 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * 类 描 述：TODO
@@ -121,7 +118,7 @@ public class AdsServiceImpl implements PlcService {
      * @return
      */
     @Override
-    public Object writeDataToPlc(Object client, ParameterBean parameterBean) {
+    public OperateResult writeDataToPlc(Object client, ParameterBean parameterBean) {
         if (client instanceof AdsFunctions){
             AdsFunctions adsFunctions = (AdsFunctions) client;
             OperateResult result = new OperateResult();
@@ -133,6 +130,25 @@ public class AdsServiceImpl implements PlcService {
             }
         }
         return null;
+    }
+
+    /**
+     * 批量写入plc
+     * @param client
+     * @param parameterBeanList
+     * @return
+     */
+    @Override
+    public Object writeDataListToPlc(Object client, List<ParameterBean> parameterBeanList) {
+        List<OperateResult> operateResultList = null;
+        if (client instanceof AdsFunctions){
+            operateResultList = new ArrayList<>();
+            for (ParameterBean parameterBean : parameterBeanList){
+                OperateResult result = writeDataToPlc(client, parameterBean);
+                operateResultList.add(result);
+            }
+        }
+        return operateResultList;
     }
 
     /**

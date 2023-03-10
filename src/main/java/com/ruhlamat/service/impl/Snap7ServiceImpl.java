@@ -199,6 +199,25 @@ public class Snap7ServiceImpl implements PlcService {
         return null;
     }
 
+    /**
+     * 批量写入plc
+     * @param client
+     * @param parameterBeanList
+     * @return
+     */
+    @Override
+    public Object writeDataListToPlc(Object client, List<ParameterBean> parameterBeanList) {
+        List<OperateResult> operateResultList = null;
+        if (client instanceof SiemensS7Net){
+            operateResultList = new ArrayList<>();
+            for (ParameterBean parameterBean : parameterBeanList){
+                OperateResult operateResult = writeDataToPlc(client, parameterBean);
+                operateResultList.add(operateResult);
+            }
+        }
+        return operateResultList;
+    }
+
     @Override
     public String getCode() {
         return PlcServiceCodeEnum.SNAP7.protocolName();

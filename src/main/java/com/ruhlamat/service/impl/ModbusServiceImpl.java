@@ -188,49 +188,74 @@ public class ModbusServiceImpl  implements PlcService {
 
     @Override
     public OperateResult writeDataToPlc(Object client, ParameterBean parameterBean) {
+        OperateResult result = null;
         if (client instanceof ModbusTcpNet){
-            OperateResult result = new OperateResult();
             ModbusTcpNet modbusTcpNet = (ModbusTcpNet) client;
-            String address = String.valueOf(parameterBean.getModbusStartAddress());
-            String strAddress = String.valueOf(parameterBean.getModbusStartAddress() + 1);
-            switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
-                case Int8:
-                case Int16:
-                    result = modbusTcpNet.Write(address, Short.parseShort(parameterBean.getValue().toString()));
-                    break;
-                case Int32:
-                    int int32Value = Integer.parseInt(String.valueOf(parameterBean.getValue()));
-                    byte[] int32Bytes = Utility.intToByteArr(int32Value,false);
-                    int32Bytes = Utility.isBigEnding(int32Bytes,true);
-                    result = modbusTcpNet.Write(address, int32Bytes);
-                    break;
-                case Float:
-                    float floatValue = Float.parseFloat(String.valueOf(parameterBean.getValue()));
-                    byte[] floatBytes = Utility.Float2ByteArray(floatValue);
-                    floatBytes = Utility.isBigEnding(floatBytes, true);
-                    floatBytes = Utility.isBigEndingByte(floatBytes, true);
-                    result = modbusTcpNet.Write(address, floatBytes);
-                    break;
-                case String:
-                    // 写入string长度
-                    int totalSize = parameterBean.getSize() * 2 - 2;
-                    String stringValue = String.valueOf(parameterBean.getValue());
-                    int realSize = stringValue.length();
-                    modbusTcpNet.Write(address,new byte[]{(byte) totalSize, (byte) realSize});
-                    byte[] writeStringBytes = stringValue.getBytes(StandardCharsets.UTF_8);
-                    modbusTcpNet.Write(strAddress, Utility.isBigEnding(writeStringBytes,true));
-                    break;
-                case Boolean:
-                    int booleanValue = Integer.parseInt(String.valueOf(parameterBean.getValue()));
-                    result = modbusTcpNet.Write(address, Utility.booleanIntToByteArray(booleanValue));
-                default:
-                    break;
-            }
+            result = writeData(modbusTcpNet,parameterBean);
             return result;
         }else {
                 log.error("not ModbusTcpNet client");
         }
         return null;
+    }
+
+    /**
+     * 批量写入plc
+     * @param client
+     * @param parameterBeanList
+     * @return
+     */
+    @Override
+    public Object writeDataListToPlc(Object client, List<ParameterBean> parameterBeanList) {
+        List<OperateResult> operateResultList = null;
+        if (client instanceof ModbusTcpNet){
+            operateResultList = new ArrayList<>();
+            for (ParameterBean parameterBean : parameterBeanList){
+                OperateResult result = writeDataToPlc(client,parameterBean);
+                operateResultList.add(result);
+            }
+        }
+        return operateResultList;
+    }
+
+    private OperateResult writeData(ModbusTcpNet modbusTcpNet,ParameterBean parameterBean){
+        OperateResult result = new OperateResult();
+        String address = String.valueOf(parameterBean.getModbusStartAddress());
+        String strAddress = String.valueOf(parameterBean.getModbusStartAddress() + 1);
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int8:
+            case Int16:
+                result = modbusTcpNet.Write(address, Short.parseShort(parameterBean.getValue().toString()));
+                break;
+            case Int32:
+                int int32Value = Integer.parseInt(String.valueOf(parameterBean.getValue()));
+                byte[] int32Bytes = Utility.intToByteArr(int32Value,false);
+                int32Bytes = Utility.isBigEnding(int32Bytes,true);
+                result = modbusTcpNet.Write(address, int32Bytes);
+                break;
+            case Float:
+                float floatValue = Float.parseFloat(String.valueOf(parameterBean.getValue()));
+                byte[] floatBytes = Utility.Float2ByteArray(floatValue);
+                floatBytes = Utility.isBigEnding(floatBytes, true);
+                floatBytes = Utility.isBigEndingByte(floatBytes, true);
+                result = modbusTcpNet.Write(address, floatBytes);
+                break;
+            case String:
+                // 写入string长度
+                int totalSize = parameterBean.getSize() * 2 - 2;
+                String stringValue = String.valueOf(parameterBean.getValue());
+                int realSize = stringValue.length();
+                modbusTcpNet.Write(address,new byte[]{(byte) totalSize, (byte) realSize});
+                byte[] writeStringBytes = stringValue.getBytes(StandardCharsets.UTF_8);
+                modbusTcpNet.Write(strAddress, Utility.isBigEnding(writeStringBytes,true));
+                break;
+            case Boolean:
+                int booleanValue = Integer.parseInt(String.valueOf(parameterBean.getValue()));
+                result = modbusTcpNet.Write(address, Utility.booleanIntToByteArray(booleanValue));
+            default:
+                break;
+        }
+        return result;
     }
 
     @Override

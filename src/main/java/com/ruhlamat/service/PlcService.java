@@ -41,6 +41,14 @@ public interface PlcService {
     Object writeDataToPlc(Object client, ParameterBean parameterBean);
 
     /**
+     * 批量写入plc
+     * @param client
+     * @param parameterBeanList
+     * @return
+     */
+    Object writeDataListToPlc(Object client, List<ParameterBean> parameterBeanList);
+
+    /**
      * 对应通讯协议code snap7 melsec modbus
      * @return
      */
