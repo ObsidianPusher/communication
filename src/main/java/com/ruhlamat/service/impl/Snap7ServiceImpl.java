@@ -258,11 +258,7 @@ public class Snap7ServiceImpl implements PlcService {
             case Boolean:
                 dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress() + "." + parameterBean.getBitNumber();
                 boolean boolValue = Objects.equals(String.valueOf(parameterBean.getValue()), "1");
-                byte[] buffer = new byte[1];
-                if (boolValue){
-                    buffer[0] = 1;
-                }
-                result = siemensS7Net.Write(dbAddress,buffer);
+                result = siemensS7Net.Write(dbAddress,boolValue);
             default:
                 break;
         }
