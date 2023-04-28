@@ -31,7 +31,11 @@ public enum PlcServiceCodeEnum {
     /**
      * ads 倍福通讯
      */
-    ADS(10,"ADS");
+    ADS(10,"ADS"),
+    /**
+     * AllenBradley 罗克韦尔
+     */
+    ETHERNETIP(3,"ETHERNETIP");
 
     /**
      * 协议id
