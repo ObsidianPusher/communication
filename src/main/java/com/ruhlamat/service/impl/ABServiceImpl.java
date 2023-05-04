@@ -9,6 +9,7 @@ import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
 import com.ruhlamat.util.PlcServiceCodeEnum;
+import com.ruhlamat.util.PlcUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -82,66 +83,70 @@ public class ABServiceImpl implements PlcService {
             List<ParameterBean> otherParamList = parameterBeanList.stream().filter(parameterBean -> !Objects.equals(parameterBean.getDataType(), DataTypeEnum.String.getValue())).collect(Collectors.toList());
             // 非字符串批量读
             if (!otherParamList.isEmpty()) {
-                String[] tags = otherParamList.stream().map(ParameterBean::getEthernet_name).toArray(String[]::new);
-                // 批量读
-                OperateResultExOne<byte[]> resultExOne = allenBradleyNet.Read(tags);
-                // 解析数据
-                if (resultExOne.IsSuccess) {
-                    byte[] content = resultExOne.Content;
-                    IByteTransform byteTransform = allenBradleyNet.getByteTransform();
-                    int bitIndex = 0;
-                    int byteIndex = 0;
-                    for (ParameterBean parameterBean : otherParamList) {
-                        Object value = null;
-                        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
-                            case Int16:
-                                value = byteTransform.TransInt16(content, byteIndex);
-                                byteIndex += 2;
-                                bitIndex += (2 * 8);
-                                break;
-                            case Int32:
-                                value = byteTransform.TransInt32(content, byteIndex);
-                                byteIndex += 4;
-                                bitIndex += (4 * 8);
-                                break;
-                            case Float:
-                                value = byteTransform.TransSingle(content, byteIndex);
-                                byteIndex += 4;
-                                bitIndex += (4 * 8);
-                                break;
-                            case Double:
-                                value = byteTransform.TransDouble(content, byteIndex);
-                                byteIndex += 8;
-                                bitIndex += (8 * 8);
-                                break;
-                            case String:
-                                String originalValue = byteTransform.TransString(content, byteIndex, 90, StandardCharsets.UTF_8);
-                                log.info("value original:{}", originalValue);
-                                byte[] tmp = byteTransform.TransByte(content, byteIndex, 90);
-                                if (tmp.length >= 6) {
-                                    int strLength = Utilities.getInt(tmp, 2);
-                                    value = new String(tmp, 6, strLength, StandardCharsets.UTF_8);
-                                } else {
-                                    value = new String(tmp, StandardCharsets.UTF_8);
-                                }
-                                log.info("value after:{}", value);
-                                byteIndex += 90;
-                                bitIndex += (90 * 8);
-                                break;
-                            case Boolean:
-                                // 位索引
-                                boolean result = byteTransform.TransBool(content, bitIndex);
-                                value = result ? 1 : 0;
-                                byteIndex += 1;
-                                bitIndex += 8;
-                            default:
-                                break;
+                List<List<ParameterBean>> listList = PlcUtil.splistList(otherParamList, 8);
+                for (int i=0;i<listList.size();i++){
+                    List<ParameterBean> readParameterList = listList.get(i);
+                    String[] tags = readParameterList.stream().map(ParameterBean::getEthernet_name).toArray(String[]::new);
+                    // 批量读
+                    OperateResultExOne<byte[]> resultExOne = allenBradleyNet.Read(tags);
+                    // 解析数据
+                    if (resultExOne.IsSuccess) {
+                        byte[] content = resultExOne.Content;
+                        IByteTransform byteTransform = allenBradleyNet.getByteTransform();
+                        int bitIndex = 0;
+                        int byteIndex = 0;
+                        for (ParameterBean parameterBean : readParameterList) {
+                            Object value = null;
+                            switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+                                case Int16:
+                                    value = byteTransform.TransInt16(content, byteIndex);
+                                    byteIndex += 2;
+                                    bitIndex += (2 * 8);
+                                    break;
+                                case Int32:
+                                    value = byteTransform.TransInt32(content, byteIndex);
+                                    byteIndex += 4;
+                                    bitIndex += (4 * 8);
+                                    break;
+                                case Float:
+                                    value = byteTransform.TransSingle(content, byteIndex);
+                                    byteIndex += 4;
+                                    bitIndex += (4 * 8);
+                                    break;
+                                case Double:
+                                    value = byteTransform.TransDouble(content, byteIndex);
+                                    byteIndex += 8;
+                                    bitIndex += (8 * 8);
+                                    break;
+                                case String:
+                                    String originalValue = byteTransform.TransString(content, byteIndex, 90, StandardCharsets.UTF_8);
+                                    log.info("value original:{}", originalValue);
+                                    byte[] tmp = byteTransform.TransByte(content, byteIndex, 90);
+                                    if (tmp.length >= 6) {
+                                        int strLength = Utilities.getInt(tmp, 2);
+                                        value = new String(tmp, 6, strLength, StandardCharsets.UTF_8);
+                                    } else {
+                                        value = new String(tmp, StandardCharsets.UTF_8);
+                                    }
+                                    log.info("value after:{}", value);
+                                    byteIndex += 90;
+                                    bitIndex += (90 * 8);
+                                    break;
+                                case Boolean:
+                                    // 位索引
+                                    boolean result = byteTransform.TransBool(content, bitIndex);
+                                    value = result ? 1 : 0;
+                                    byteIndex += 1;
+                                    bitIndex += 8;
+                                default:
+                                    break;
+                            }
+                            resultMap.put(parameterBean.getName(), value);
                         }
-                        resultMap.put(parameterBean.getName(), value);
+                    } else {
+                        log.error("read error:" + resultExOne.Message);
+                        errorMessage.append("read error:").append(resultExOne.Message).append("\t");
                     }
-                } else {
-                    log.error("read error:" + resultExOne.Message);
-                    errorMessage.append("read error:").append(resultExOne.Message).append("\t");
                 }
             }
             // 字符串单个读

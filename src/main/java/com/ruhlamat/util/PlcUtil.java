@@ -6,7 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -205,5 +207,22 @@ public class PlcUtil {
                 break;
         }
         return obj;
+    }
+
+    public static <T> List<List<T>> splistList(List<T> list, int subNum) {
+        List<List<T>> tNewList = new ArrayList<List<T>>();
+        List<T> subList = new ArrayList<>();
+        for (int i=0;i<list.size();i++){
+            if (subList.size() > 0){
+                tNewList.add(subList);
+            }
+            if (subList.size() < subNum){
+                subList.add(list.get(i));
+            }else {
+                subList = new ArrayList<>();
+                subList.add(list.get(i));
+            }
+        }
+        return tNewList;
     }
 }
