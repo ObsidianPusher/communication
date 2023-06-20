@@ -2,6 +2,7 @@ package com.ruhlamat.service.impl;
 
 import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Profinet.Siemens.SiemensS7Net;
+import com.alibaba.fastjson.JSONObject;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.*;
@@ -76,7 +77,7 @@ public class AdsServiceImpl implements PlcService {
             try {
                 List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
                 AdsFunctions adsFunctions = (AdsFunctions) client;
-                Map<String,Object> resultMap = new HashMap<>(parameterBeanList.size());
+                JSONObject resultMap = new JSONObject();
                 for (ParameterBean parameterBean : parameterBeanList){
                     JNIByteBuffer dataBuff = new JNIByteBuffer(parameterBean.getSize());
                     JNIByteBuffer symBuff = new JNIByteBuffer(Convert.StringToByteArr(parameterBean.getName()));

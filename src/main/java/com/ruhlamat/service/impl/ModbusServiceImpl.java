@@ -3,6 +3,7 @@ package com.ruhlamat.service.impl;
 import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.ModBus.ModbusTcpNet;
+import com.alibaba.fastjson.JSONObject;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
@@ -81,12 +82,12 @@ public class ModbusServiceImpl  implements PlcService {
         });
         ReadReturnBean readReturnBean = new ReadReturnBean();
         readReturnBean.setReadStatus(false);
-        Map<String, Object> readMap = new HashMap<>();
+        JSONObject readMap = new JSONObject();
         if (client instanceof ModbusTcpNet){
             ModbusTcpNet modbusTcpNet = (ModbusTcpNet) client;
             // 不按分组 一次读
             if (!parameterBeanNoGroup.isEmpty()){
-                Map<String, Object> noGroupMap = modbusReadPlc(modbusTcpNet, readReturnBean, parameterBeanNoGroup);
+                JSONObject noGroupMap = modbusReadPlc(modbusTcpNet, readReturnBean, parameterBeanNoGroup);
                 if (null != noGroupMap){
                     readMap.putAll(noGroupMap);
                 }
@@ -116,8 +117,8 @@ public class ModbusServiceImpl  implements PlcService {
         return readReturnBean;
     }
 
-    private Map<String, Object> modbusReadPlc(ModbusTcpNet modbusTcpNet, ReadReturnBean readReturnBean, List<ParameterBean> parameterBeanList) {
-        Map<String, Object> readMap = null;
+    private JSONObject modbusReadPlc(ModbusTcpNet modbusTcpNet, ReadReturnBean readReturnBean, List<ParameterBean> parameterBeanList) {
+        JSONObject readMap = null;
         // 按读取地址排序parameterBeanList，获取起始地址 读取地址长度
         parameterBeanList.sort(Comparator.comparingInt(ParameterBean::getModbusStartAddress));
         Integer startAddress = parameterBeanList.get(0).getModbusStartAddress();
@@ -149,8 +150,8 @@ public class ModbusServiceImpl  implements PlcService {
      * @param startAddress
      * @return
      */
-    private Map<String, Object> readPlc(List<ParameterBean> parameterBeanList, byte[] content, Integer startAddress) {
-        Map<String,Object> resultMap = new HashMap<>();
+    private JSONObject readPlc(List<ParameterBean> parameterBeanList, byte[] content, Integer startAddress) {
+        JSONObject resultMap = new JSONObject();
         // 遍历parameterBeanList，将获取来的参数进行处理
         for (ParameterBean parameterBean : parameterBeanList){
             int start = (parameterBean.getModbusStartAddress() - startAddress) * 2;

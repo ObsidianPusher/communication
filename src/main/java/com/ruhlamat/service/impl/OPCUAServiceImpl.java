@@ -1,6 +1,7 @@
 package com.ruhlamat.service.impl;
 
 import HslCommunication.Core.Types.OperateResult;
+import com.alibaba.fastjson.JSONObject;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.*;
@@ -160,7 +161,7 @@ public class OPCUAServiceImpl implements PlcService {
      */
     @Override
     public ReadReturnBean readDataFromPlc(ReadDataFromPlcBean readDataFromPlcBean) {
-        Map<String,Object> resultMap = new HashMap<>(readDataFromPlcBean.getParameterBeanList().size());
+        JSONObject resultMap = new JSONObject();
         ReadReturnBean readReturnBean = new ReadReturnBean();
         readReturnBean.setReadStatus(false);
         if (readDataFromPlcBean.getClient() instanceof OpcUaClient){
@@ -320,7 +321,7 @@ public class OPCUAServiceImpl implements PlcService {
  * @param parameterBean
      * @return byte[]
      */
-    private static byte[] bytesToObj(Map<String, Object> resultMap, byte[] bytes, ParameterBean parameterBean) {
+    private static byte[] bytesToObj(JSONObject resultMap, byte[] bytes, ParameterBean parameterBean) {
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
                 // int 读2位

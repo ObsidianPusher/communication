@@ -4,6 +4,7 @@ import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.Profinet.Siemens.SiemensPLCS;
 import HslCommunication.Profinet.Siemens.SiemensS7Net;
+import com.alibaba.fastjson.JSONObject;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
@@ -108,7 +109,7 @@ public class Snap7ServiceImpl implements PlcService {
             OperateResultExOne<byte[]> read = siemensS7Net.Read("DB" + lastBean.getDbAddress() + ".DBB" + startAddress, (short) Integer.parseInt(Integer.toString(size)));
             if (read.IsSuccess){
                 try {
-                    Map<String, Object> readMap = readPlc(parameterBeanList, read.Content, startAddress);
+                    JSONObject readMap = readPlc(parameterBeanList, read.Content, startAddress);
                     readReturnBean.setReadStatus(true);
                     readReturnBean.setReadMap(readMap);
                     readReturnBean.setMessage("success");
@@ -143,8 +144,8 @@ public class Snap7ServiceImpl implements PlcService {
      * @param startAddress
      * @return
      */
-    private Map<String, Object> readPlc(List<ParameterBean> parameterBeanList, byte[] content, Integer startAddress) {
-        Map<String,Object> resultMap = new HashMap<>();
+    private JSONObject readPlc(List<ParameterBean> parameterBeanList, byte[] content, Integer startAddress) {
+        JSONObject resultMap = new JSONObject();
         for (ParameterBean parameterBean : parameterBeanList){
             // 遍历parameterBeanList，将获取来的参数进行处理
             int start = parameterBean.getSnap7StartAddress() - startAddress;

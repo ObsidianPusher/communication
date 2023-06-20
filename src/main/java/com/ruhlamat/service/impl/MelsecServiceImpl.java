@@ -4,6 +4,7 @@ import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.ModBus.ModbusTcpNet;
 import HslCommunication.Profinet.Melsec.MelsecMcNet;
+import com.alibaba.fastjson.JSONObject;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
@@ -78,7 +79,7 @@ public class MelsecServiceImpl  implements PlcService {
         readReturnBean.setReadStatus(false);
         if (client instanceof MelsecMcNet){
             MelsecMcNet melsecMcNet = (MelsecMcNet) client;
-            Map<String,Object> resultMap = new HashMap<>();
+            JSONObject resultMap = new JSONObject();
             StringBuilder sb = new StringBuilder();
             for (String key : melsecReadMap.keySet()){
                 ReadBean readBean = melsecReadMap.get(key);
@@ -175,7 +176,7 @@ public class MelsecServiceImpl  implements PlcService {
      * @param resultMap
      * @param sb
      */
-    private void readOtherTag(MelsecMcNet melsecMcNet, List<String> tagsList, short[] numbers, List<ParameterBean> dbAddressValue, Map<String, Object> resultMap, StringBuilder sb) {
+    private void readOtherTag(MelsecMcNet melsecMcNet, List<String> tagsList, short[] numbers, List<ParameterBean> dbAddressValue, JSONObject resultMap, StringBuilder sb) {
         OperateResultExOne<byte[]> operateResultExOne = melsecMcNet.ReadRandom(tagsList.toArray(new String[0]), numbers);
         try {
             Thread.sleep(10);

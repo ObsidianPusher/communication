@@ -1,5 +1,6 @@
 package com.ruhlamat.bean;
 
+import com.alibaba.fastjson.JSONObject;
 import lombok.Data;
 
 import java.util.Map;
@@ -18,7 +19,7 @@ import java.util.Map;
 @Data
 public class ReadReturnBean {
     private Boolean readStatus;
-    private Map<String,Object> readMap;
+    private JSONObject readMap;
     private String message;
     private Map<String,Object> errorMap;
 }
