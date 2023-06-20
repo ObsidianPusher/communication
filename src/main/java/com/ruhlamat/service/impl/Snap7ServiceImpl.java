@@ -236,25 +236,20 @@ public class Snap7ServiceImpl implements PlcService {
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
             case Int16:
-                dbAddress = dbAddress + ".DBW" + parameterBean.getSnap7StartAddress() + "." + parameterBean.getSize();
+                dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress();
                 result = siemensS7Net.Write(dbAddress, Short.parseShort(parameterBean.getValue().toString()));
                 break;
             case Int32:
-                dbAddress = dbAddress + ".DBW" + parameterBean.getSnap7StartAddress() + ".0";
+                dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress();
                 result = siemensS7Net.Write(dbAddress,Integer.parseInt(parameterBean.getValue().toString()));
                 break;
             case Float:
-                dbAddress = dbAddress + ".DBD" + parameterBean.getSnap7StartAddress() + "." + parameterBean.getSize();
+                dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress();
                 result = siemensS7Net.Write(dbAddress,Float.parseFloat(parameterBean.getValue().toString()));
                 break;
             case String:
-                String size = dbAddress + ".DBW" + (parameterBean.getSnap7StartAddress() + 2) + ".0";
-                int length = parameterBean.getValue().toString().length();
-                siemensS7Net.Write(size,length);
-                if (length > 0){
-                    dbAddress = dbAddress + ".DBB" + parameterBean.getSnap7StartAddress() + ".2";
-                    result = siemensS7Net.Write(dbAddress,parameterBean.getValue().toString());
-                }
+                String size = dbAddress + "." + parameterBean.getSnap7StartAddress();
+                siemensS7Net.Write(size,parameterBean.getValue().toString());
                 break;
             case Boolean:
                 dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress() + "." + parameterBean.getBitNumber();

@@ -56,4 +56,9 @@ public class ParameterBean {
     private String struct;
     private Integer sort;
     private Integer isArraySort;
+
+    /**
+     * ETHERNETIP 所需参数
+     */
+    private String ethernet_name;
 }
