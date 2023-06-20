@@ -5,6 +5,7 @@ import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.Profinet.AllenBradley.AllenBradleyNet;
 import HslCommunication.Utilities;
+import com.alibaba.fastjson.JSONObject;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
@@ -76,7 +77,7 @@ public class ABServiceImpl implements PlcService {
         Object client = readDataFromPlcBean.getClient();
         if (client instanceof AllenBradleyNet) {
             AllenBradleyNet allenBradleyNet = (AllenBradleyNet)client;
-            Map<String,Object> resultMap = new HashMap<>();
+            JSONObject resultMap = new JSONObject();
             StringBuilder errorMessage = new StringBuilder();
             List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
             List<ParameterBean> strParamList = parameterBeanList.stream().filter(parameterBean -> Objects.equals(parameterBean.getDataType(), DataTypeEnum.String.getValue())).collect(Collectors.toList());
