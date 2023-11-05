@@ -211,12 +211,10 @@ public class OPCUAServiceImpl implements PlcService {
                         DataValue dataValue = readDataValueList.get(i);
                         ParameterBean parameterBean = nodeIdParameterBeanList.get(i);
                         if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
-                            if (Objects.equals(12,parameterBean.getDataType())){
-                                if (Objects.equals(dataValue.getValue().getValue(),true)){
-                                    resultMap.put(parameterBean.getName(),1);
-                                }else {
-                                    resultMap.put(parameterBean.getName(),0);
-                                }
+                            if (Objects.equals(dataValue.getValue().getValue(),true)){
+                                resultMap.put(parameterBean.getName(),1);
+                            }else if (Objects.equals(dataValue.getValue().getValue(),false)){
+                                resultMap.put(parameterBean.getName(),0);
                             }else {
                                 resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
                             }
