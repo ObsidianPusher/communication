@@ -164,6 +164,7 @@ public class OPCUAServiceImpl implements PlcService {
         JSONObject resultMap = new JSONObject();
         ReadReturnBean readReturnBean = new ReadReturnBean();
         readReturnBean.setReadStatus(false);
+        int readNum = 0;
         if (readDataFromPlcBean.getClient() instanceof OpcUaClient){
             Map<String,Object> errorMap = new HashMap<>();
             try {
@@ -211,6 +212,7 @@ public class OPCUAServiceImpl implements PlcService {
                         DataValue dataValue = readDataValueList.get(i);
                         ParameterBean parameterBean = nodeIdParameterBeanList.get(i);
                         if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
+                            readNum++;
                             if (Objects.equals(dataValue.getValue().getValue(),true)){
                                 resultMap.put(parameterBean.getName(),1);
                             }else if (Objects.equals(dataValue.getValue().getValue(),false)){
@@ -221,8 +223,6 @@ public class OPCUAServiceImpl implements PlcService {
                         }else {
                             errorMap.put(parameterBean.getStruct(),dataValue.getStatusCode());
                             sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
-                            log.error("read nodeId error: " + dataValue.getStatusCode());
-                            log.error(sb.toString());
                         }
                     }
                 }
@@ -240,15 +240,10 @@ public class OPCUAServiceImpl implements PlcService {
                             if (! (dataValue.getValue().getValue() instanceof ExtensionObject)){
                                 errorMap.put(String.valueOf(structNodeId.getIdentifier()), "非标准结构体");
                                 sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("非标准结构体").append("\t");
-                                log.error("read nodeId error: " + "非标准结构体");
-                                log.error(sb.toString());
                                 break;
                             }
                             ByteString body = (ByteString) ((ExtensionObject) dataValue.getValue().getValue()).getBody();
                             byte[] bytes = body.bytes();
-                            if (Objects.equals(parameterName,structNodeId.getIdentifier())){
-                                log.info(Arrays.toString(bytes));
-                            }
                             Integer isArraySort = null;
                             // 遍历参数列表 将返回的结构体的值与参数列表对应
                             for (int j = 0; j < parameterBeanList.size(); j++){
@@ -256,15 +251,10 @@ public class OPCUAServiceImpl implements PlcService {
                                 if (null == bytes || bytes.length == 0){
                                     errorMap.put(String.valueOf(structNodeId.getIdentifier()), "byte数组为空");
                                     sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("byte数组为空").append("\t");
-                                    log.error("read nodeId error: " + "byte数组为空");
-                                    log.error(sb.toString());
                                     break;
                                 }
                                 if (!Objects.equals(isArraySort,parameterBean.getIsArraySort()) && parameterBean.getIsArraySort() != null){
                                     bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
-                                    if (Objects.equals(parameterName,structNodeId.getIdentifier())){
-                                        log.info("array read====" + Arrays.toString(bytes));
-                                    }
                                 }
                                 isArraySort = parameterBean.getIsArraySort();
                                 // 解析byte数组
@@ -276,19 +266,15 @@ public class OPCUAServiceImpl implements PlcService {
                                     } else {
                                         errorMap.put(String.valueOf(structNodeId.getIdentifier()),"数组解析失败");
                                     }
-                                    log.error("read error====" + e.getMessage());
-                                    log.error("read error === " + parameterBean.toString());
                                 }
                             }
                         }else {
                             errorMap.put(String.valueOf(structNodeId.getIdentifier()),"读取出错，code:"+ dataValue.getStatusCode());
                             sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append(dataValue.getStatusCode()).append("\t");
-                            log.error("read nodeId error: " + dataValue.getStatusCode());
-                            log.error(sb.toString());
                         }
                     }
                 }
-                if (Objects.equals(sb.toString(),"")){
+                if (readNum > 0){
                     readReturnBean.setReadStatus(true);
                     readReturnBean.setMessage("success");
                     readReturnBean.setReadMap(resultMap);
