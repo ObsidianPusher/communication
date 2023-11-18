@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -44,7 +45,7 @@ public class PlcUtil {
                 obj = Utility.ByteArray2FloatNoChange(buffer);
                 break;
             case String:
-                obj = new String(buffer);
+                obj = new String(buffer, Charset.forName("GBK"));
                 break;
             case Boolean:
                 obj = Utility.byteToBoolean(buffer,parameterBean.getBitNumber());
