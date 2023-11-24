@@ -243,7 +243,8 @@ public class ABServiceImpl implements PlcService {
                     cipData.set(0,Float.parseFloat(value));
                     break;
                 case String:
-                    cipData = new CIPData(CIPData.Type.STRUCT_STRING,1);
+                    String tagName = parameterBean.getEthernet_name();
+                    cipData = etherNetIP.readTag(tagName);
                     cipData.setString(value);
                     break;
                 case Boolean:
