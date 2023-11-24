@@ -5,6 +5,7 @@ import HslCommunication.Core.Types.OperateResult;
 import HslCommunication.Core.Types.OperateResultExOne;
 import HslCommunication.Profinet.AllenBradley.AllenBradleyNet;
 import HslCommunication.Utilities;
+import com.alibaba.fastjson.JSONObject;
 import com.ruhlamat.bean.*;
 import com.ruhlamat.service.PlcService;
 import com.ruhlamat.util.DataTypeEnum;
@@ -78,7 +79,7 @@ public class ABServiceImpl implements PlcService {
         Object client = readDataFromPlcBean.getClient();
         if (client instanceof EtherNetIP) {
             EtherNetIP etherNetIP = (EtherNetIP)client;
-            Map<String,Object> resultMap = new HashMap<>();
+            JSONObject resultMap = new JSONObject();
             StringBuilder errorMessage = new StringBuilder();
             List<ParameterBean> parameterBeanList = readDataFromPlcBean.getParameterBeanList();
             List<ParameterBean> strParamList = parameterBeanList.stream().filter(parameterBean -> Objects.equals(parameterBean.getDataType(), DataTypeEnum.String.getValue())).collect(Collectors.toList());
@@ -98,7 +99,7 @@ public class ABServiceImpl implements PlcService {
                         try {
                             switch (cipData.getType()){
                                 case BOOL:
-                                    value = cipData.getNumber(0).intValue();
+                                    value = (cipData.getNumber(0).intValue()==0?0:1);
                                     break;
                                 case INT:
                                     value = cipData.getNumber(0).intValue();
@@ -143,7 +144,7 @@ public class ABServiceImpl implements PlcService {
                         CIPData cipData = readStringTags[i];
                         String value = null;
                         try {
-                            value = cipData.getString();
+                            value = cipData.getString().trim();
                         } catch (Exception e) {
                             errorMessage.append("read otherParamList error ").append(e.getMessage()).append("\t");
                             log.error("read tag error : " + tagList[i]);
@@ -188,9 +189,9 @@ public class ABServiceImpl implements PlcService {
     @Override
     public OperateResult writeDataToPlc(Object client, ParameterBean parameterBean) {
         OperateResult result;
-        if (client instanceof AllenBradleyNet){
-            AllenBradleyNet allenBradleyNet = (AllenBradleyNet)client;
-            result = writeToPlc(allenBradleyNet, parameterBean);
+        if (client instanceof EtherNetIP){
+            EtherNetIP etherNetIP = (EtherNetIP) client;
+            result = writeToPlc(etherNetIP, parameterBean);
             return result;
         } else {
             log.error("not AllenBradleyNet client");
@@ -207,7 +208,7 @@ public class ABServiceImpl implements PlcService {
     @Override
     public List<OperateResult> writeDataListToPlc(Object client, List<ParameterBean> parameterBeanList) {
         List<OperateResult> operateResultList = null;
-        if (client instanceof AllenBradleyNet){
+        if (client instanceof EtherNetIP){
             operateResultList = new ArrayList<>();
             for (ParameterBean parameterBean : parameterBeanList){
                 OperateResult result = writeDataToPlc(client, parameterBean);
@@ -222,29 +223,42 @@ public class ABServiceImpl implements PlcService {
         return PlcServiceCodeEnum.ETHERNETIP.protocolName();
     }
 
-    private OperateResult writeToPlc(AllenBradleyNet allenBradleyNet, ParameterBean parameterBean) {
+    private OperateResult writeToPlc(EtherNetIP etherNetIP, ParameterBean parameterBean) {
         OperateResult result = new OperateResult();
         String value = parameterBean.getValue().toString();
-        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
-            case Int16:
-                result = allenBradleyNet.Write(parameterBean.getEthernet_name(), Short.parseShort(value));
-                break;
-            case Int32:
-                result = allenBradleyNet.Write(parameterBean.getEthernet_name(), Integer.parseInt(value));
-                break;
-            case Float:
-                result = allenBradleyNet.Write(parameterBean.getEthernet_name(), Float.parseFloat(value));
-                break;
-            case Double:
-                result = allenBradleyNet.Write(parameterBean.getEthernet_name(), Double.parseDouble(value));
-                break;
-            case String:
-                result = allenBradleyNet.Write(parameterBean.getEthernet_name(), value);
-                break;
-            case Boolean:
-                result = allenBradleyNet.Write(parameterBean.getEthernet_name(), Integer.parseInt(value) == 1);
-            default:
-                break;
+        try {
+            CIPData cipData = null;
+            switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+                case Int16:
+                    cipData = new CIPData(CIPData.Type.INT, 1);
+                    cipData.set(0,Short.parseShort(value));
+                    break;
+                case Int32:
+                    cipData = new CIPData(CIPData.Type.DINT, 1);
+                    cipData.set(0,Integer.parseInt(value));
+                    break;
+                case Float:
+                case Double:
+                    cipData = new CIPData(CIPData.Type.REAL,1);
+                    cipData.set(0,Float.parseFloat(value));
+                    break;
+                case String:
+                    cipData = new CIPData(CIPData.Type.STRUCT_STRING,1);
+                    cipData.setString(value);
+                    break;
+                case Boolean:
+                    cipData = new CIPData(CIPData.Type.BOOL,1);
+                    if (Objects.equals(value,"1")){
+                        cipData.set(0,1);
+                    }else {
+                        cipData.set(0,0);
+                    }
+                default:
+                    break;
+            }
+            etherNetIP.writeTag(parameterBean.getEthernet_name(), cipData);
+        }catch (Exception e){
+            log.error(e.getMessage());
         }
         return result;
     }
