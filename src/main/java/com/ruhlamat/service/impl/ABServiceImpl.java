@@ -225,6 +225,7 @@ public class ABServiceImpl implements PlcService {
 
     private OperateResult writeToPlc(EtherNetIP etherNetIP, ParameterBean parameterBean) {
         OperateResult result = new OperateResult();
+        result.IsSuccess = true;
         String value = parameterBean.getValue().toString();
         try {
             CIPData cipData = null;
@@ -259,6 +260,8 @@ public class ABServiceImpl implements PlcService {
             etherNetIP.writeTag(parameterBean.getEthernet_name(), cipData);
         }catch (Exception e){
             log.error(e.getMessage());
+            result.IsSuccess = false;
+            result.Message = e.getMessage();
         }
         return result;
     }
