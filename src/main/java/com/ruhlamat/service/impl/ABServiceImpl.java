@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 /**
@@ -35,7 +34,6 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class ABServiceImpl implements PlcService {
-    private ExecutorService executorService = Executors.newCachedThreadPool();
 
     /**
      * 连接plc
@@ -94,7 +92,7 @@ public class ABServiceImpl implements PlcService {
                 }
                 CIPData[] readStringTags = null;
                 try {
-                    readStringTags = readTagsParallel(etherNetIP, Arrays.asList(tagList));
+                    readStringTags = etherNetIP.readStringTags(tagList);
                     Object value = null;
                     for(int i=0;i<readStringTags.length;i++){
                         CIPData cipData = readStringTags[i];
@@ -141,7 +139,7 @@ public class ABServiceImpl implements PlcService {
                 }
                 CIPData[] readStringTags = null;
                 try {
-                    readStringTags = readTagsParallel(etherNetIP, Arrays.asList(tagList));
+                    readStringTags = etherNetIP.readStringTags(tagList);
                     for (int i=0;i<readStringTags.length;i++){
                         CIPData cipData = readStringTags[i];
                         String value = null;
@@ -180,56 +178,6 @@ public class ABServiceImpl implements PlcService {
             log.error("not AllenBradleyNet client");
         }
         return readReturnBean;
-    }
-
-    /**
-     * 多线程读取ab tag
-     * @param etherNetIP
-     * @param tagList
-     * @return
-     */
-    public CIPData[] readTagsParallel(EtherNetIP etherNetIP,  List<String> tagList) throws ExecutionException, InterruptedException {
-        /*
-        每个线程处理10个参数读取
-         */
-        int numThreads = tagList.size() / 10;
-        List<Future<CIPData[]>> futures = new ArrayList<>();
-
-        int tagsPerThread = tagList.size() / numThreads;
-        int remainingTags = tagList.size() % numThreads;
-
-        try {
-            for (int i = 0; i < numThreads; i++) {
-                int startIndex = i * tagsPerThread;
-                int endIndex = (i + 1) * tagsPerThread;
-                if (i == numThreads - 1) {
-                    endIndex += remainingTags; // 处理剩余的标签
-                }
-
-                List<String> subTagList = tagList.subList(startIndex, endIndex);
-
-                // 使用 submit 方法提交任务，并将 Future 添加到列表中
-                futures.add(executorService.submit(() -> etherNetIP.readTags(400, subTagList.toArray(new String[0]))));
-            }
-            // 汇总结果
-            List<CIPData> resultList = new ArrayList<>();
-            for (Future<CIPData[]> future : futures) {
-                try {
-                    CIPData[] result = future.get();
-                    if (result != null) {
-                        resultList.addAll(Arrays.asList(result));
-                    }
-                } catch (InterruptedException | ExecutionException e) {
-                    e.printStackTrace();
-                    throw e;
-                }
-            }
-            // 将 List 转换为数组
-            return resultList.toArray(new CIPData[0]);
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw e;
-        }
     }
 
     /**
