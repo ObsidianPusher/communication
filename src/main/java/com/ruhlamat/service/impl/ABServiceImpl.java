@@ -90,12 +90,12 @@ public class ABServiceImpl implements PlcService {
                 for (int i=0;i<otherParamList.size();i++){
                     tagList[i] = otherParamList.get(i).getEthernet_name();
                 }
-                CIPData[] readStringTags = null;
+                CIPData[] readTags = null;
                 try {
-                    readStringTags = etherNetIP.readStringTags(tagList);
+                    readTags = etherNetIP.readTags(tagList);
                     Object value = null;
-                    for(int i=0;i<readStringTags.length;i++){
-                        CIPData cipData = readStringTags[i];
+                    for(int i=0;i<readTags.length;i++){
+                        CIPData cipData = readTags[i];
                         try {
                             switch (cipData.getType()){
                                 case BOOL:
