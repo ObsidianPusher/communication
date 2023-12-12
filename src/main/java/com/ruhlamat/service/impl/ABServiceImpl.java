@@ -102,6 +102,7 @@ public class ABServiceImpl implements PlcService {
                                     value = (cipData.getNumber(0).intValue()==0?0:1);
                                     break;
                                 case INT:
+                                case DINT:
                                     value = cipData.getNumber(0).intValue();
                                     break;
                                 case REAL:
