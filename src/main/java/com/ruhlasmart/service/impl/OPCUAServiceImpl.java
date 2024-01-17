@@ -38,11 +38,8 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class OPCUAServiceImpl implements PlcService {
-    @Value("${plc.cert.path}")
+    @Value("${plc.cert.path:}")
     private String certPath;
-
-    @Value("${plc.parameter.name}")
-    private String parameterName;
     /**
      * 连接opcua 客户端
      * @param plcBean
