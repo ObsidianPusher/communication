@@ -1,4 +1,4 @@
-package com.ruhlamat.util;
+package com.ruhlasmart.util;
 
 public enum DataTypeEnum {
     Int(1),

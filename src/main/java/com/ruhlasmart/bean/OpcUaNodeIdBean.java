@@ -1,4 +1,4 @@
-package com.ruhlamat.bean;
+package com.ruhlasmart.bean;
 
 import lombok.Data;
 import lombok.experimental.Accessors;

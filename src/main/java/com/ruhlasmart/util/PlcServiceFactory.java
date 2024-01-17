@@ -1,6 +1,6 @@
-package com.ruhlamat.util;
+package com.ruhlasmart.util;
 
-import com.ruhlamat.service.PlcService;
+import com.ruhlasmart.service.PlcService;
 import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;

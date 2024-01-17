@@ -1,4 +1,4 @@
-package com.ruhlamat.util;
+package com.ruhlasmart.util;
 
 /**
  * 类 描 述：plc协议 枚举

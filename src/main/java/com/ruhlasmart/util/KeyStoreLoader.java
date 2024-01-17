@@ -1,4 +1,4 @@
-package com.ruhlamat.util;
+package com.ruhlasmart.util;
 
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.milo.opcua.sdk.server.util.HostnameUtil;

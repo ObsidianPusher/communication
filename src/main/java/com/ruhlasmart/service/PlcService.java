@@ -1,11 +1,8 @@
-package com.ruhlamat.service;
+package com.ruhlasmart.service;
 
-import HslCommunication.Core.Types.OperateResult;
-import com.ruhlamat.bean.*;
-import com.ruhlamat.util.PlcServiceCodeEnum;
+import com.ruhlasmart.bean.*;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author shikai

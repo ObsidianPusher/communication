@@ -1,4 +1,4 @@
-package com.ruhlamat.util;
+package com.ruhlasmart.util;
 
 import de.beckhoff.jni.Convert;
 import de.beckhoff.jni.JNIByteBuffer;
