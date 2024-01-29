@@ -19,6 +19,7 @@ import lombok.ToString;
 public class ParameterBean {
     private String name;
     private String categoryNum;
+    private String idGroupNumber;
     /**
      * 触发当前事件的  categoryNumber
      */
