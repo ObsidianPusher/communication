@@ -35,7 +35,7 @@ public class MelsecServiceImpl  implements PlcService {
 
     private static final String STRING = "String";
     private static final String OTHER = "Other";
-    private static final Integer MAX = 950;
+    private static final Integer MAX = 900;
     private static final Integer Other_MAX = 100;
 
     @Override
@@ -103,7 +103,14 @@ public class MelsecServiceImpl  implements PlcService {
                             numbers = new short[]{};
                         }
                     }
-                }else {
+                }
+            }
+            for (String key : melsecReadMap.keySet()){
+                ReadBean readBean = melsecReadMap.get(key);
+                List<String> tagsList = readBean.getTagsList();
+                List<Short> numberList = readBean.getNumberList();
+                List<ParameterBean> dbAddressValue = readBean.getDbAddressValue();
+                if (!Objects.equals(key,OTHER)) {
                     int max = 0;
                     short[] numbers = {};
                     String[] tags = {};
@@ -123,6 +130,7 @@ public class MelsecServiceImpl  implements PlcService {
                     }
                 }
             }
+
             if (Objects.equals(sb.toString(),"")){
                 readReturnBean.setReadStatus(true);
                 readReturnBean.setReadMap(resultMap);
