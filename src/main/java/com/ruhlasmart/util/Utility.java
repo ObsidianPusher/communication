@@ -197,12 +197,6 @@ public class Utility {
         return ByteBuffer.wrap(ary).getFloat();
     }
 
-    public static void main(String[] args) {
-        byte[] bytes = new byte[]{30,-80,5,66};
-        bytes = new byte[]{66,5,-80,30};
-        System.out.println(ByteBuffer.wrap(bytes).getFloat());
-    }
-
     /**
      * boolean类型，byte转int
      * @param buffer
@@ -214,8 +208,23 @@ public class Utility {
         String str = Integer.toBinaryString(val);
         str = addZeroForNum(str,8);
         String[] strs = str.split("");
-        return Integer.parseInt(strs[7-bitNumber]);
+        reverseArray(strs);
+        return Integer.parseInt(strs[bitNumber]);
     }
+
+    /**
+     * 数组翻转
+     * @param array
+     */
+    public static void reverseArray(String[] array) {
+        int n = array.length;
+        for (int i = 0; i < n / 2; i++) {
+            String temp = array[i];
+            array[i] = array[n - 1 - i];
+            array[n - 1 - i] = temp;
+        }
+    }
+
 
     /**
      * 字符串前面补0
