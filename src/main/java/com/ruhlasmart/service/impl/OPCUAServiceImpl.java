@@ -238,7 +238,6 @@ public class OPCUAServiceImpl implements PlcService {
                             }
                             ByteString body = (ByteString) ((ExtensionObject) dataValue.getValue().getValue()).getBody();
                             byte[] bytes = body.bytes();
-                            Integer isArraySort = null;
                             // 遍历参数列表 将返回的结构体的值与参数列表对应
                             for (int j = 0; j < parameterBeanList.size(); j++){
                                 ParameterBean parameterBean = parameterBeanList.get(j);
@@ -247,10 +246,7 @@ public class OPCUAServiceImpl implements PlcService {
                                     sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("byte数组为空").append("\t");
                                     break;
                                 }
-                                if (!Objects.equals(isArraySort,parameterBean.getIsArraySort()) && parameterBean.getIsArraySort() != null){
-                                    bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
-                                }
-                                isArraySort = parameterBean.getIsArraySort();
+                                bytes = Arrays.copyOfRange(bytes, parameterBean.getSize(), bytes.length);
                                 // 解析byte数组
                                 try {
                                     bytes = bytesToObj(resultMap, bytes, parameterBean);
