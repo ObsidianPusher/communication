@@ -1,6 +1,7 @@
 package com.ruhlasmart.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
 import com.ruhlasmart.bean.*;
 import com.ruhlasmart.service.PlcService;
 import com.ruhlasmart.util.*;
@@ -15,6 +16,7 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.io.StringWriter;
@@ -168,6 +170,7 @@ public class OPCUAServiceImpl implements PlcService {
                 List<ParameterBean> nodeIdParameterBeanList = new ArrayList<>();
                 // 存放结构体读取数据
                 List<NodeId> nodeIdStructList = new ArrayList<>();
+                Map<NodeId, Integer> structGroup = new HashMap<>();
                 // 存放结构体数据 及其参数列表
                 List<OpcUaNodeIdBean> opcUaNodeIdBeans = new ArrayList<>();
                 List<ParameterBean> parameterBeans = readDataFromPlcBean.getParameterBeanList();
@@ -230,36 +233,25 @@ public class OPCUAServiceImpl implements PlcService {
                         List<ParameterBean> parameterBeanList = opcUaNodeIdBean.getParameterBeanList();
                         NodeId structNodeId = opcUaNodeIdBean.getNodeId();
                         if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
-                            // 如果不是结构体数据，就抛出异常
-                            if (! (dataValue.getValue().getValue() instanceof ExtensionObject)){
-                                errorMap.put(String.valueOf(structNodeId.getIdentifier()), "非标准结构体");
-                                sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("非标准结构体").append("\t");
-                                break;
-                            }
-                            ByteString body = (ByteString) ((ExtensionObject) dataValue.getValue().getValue()).getBody();
-                            byte[] bytes = body.bytes();
-                            Integer isArraySort = null;
-                            // 遍历参数列表 将返回的结构体的值与参数列表对应
-                            for (int j = 0; j < parameterBeanList.size(); j++){
-                                ParameterBean parameterBean = parameterBeanList.get(j);
-                                if (null == bytes || bytes.length == 0){
-                                    errorMap.put(String.valueOf(structNodeId.getIdentifier()), "byte数组为空");
-                                    sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("byte数组为空").append("\t");
-                                    break;
-                                }
-                                if (!Objects.equals(isArraySort,parameterBean.getIsArraySort()) && parameterBean.getIsArraySort() != null){
-                                    bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
-                                }
-                                isArraySort = parameterBean.getIsArraySort();
-                                // 解析byte数组
-                                try {
-                                    bytes = bytesToObj(resultMap, bytes, parameterBean);
-                                }catch (Exception e){
-                                    if (e instanceof ArrayIndexOutOfBoundsException){
-                                        errorMap.put(String.valueOf(structNodeId.getIdentifier()),"解析数组越界");
-                                    } else {
-                                        errorMap.put(String.valueOf(structNodeId.getIdentifier()),"数组解析失败");
+                            readNum++;
+                            Object value = dataValue.getValue().getValue();
+                            if (value instanceof ExtensionObject){
+                                // 结构体
+                                readPlc(resultMap, errorMap, sb, parameterBeanList, structNodeId, (ExtensionObject) value);
+                            }else {
+                                // 结构体数组
+                                ExtensionObject[] objList = (ExtensionObject[]) value;
+                                Map<Integer, List<ParameterBean>> paramBeanGroupMap = parameterBeanList.stream().collect(Collectors.groupingBy(ParameterBean :: getArrayGroup));
+                                for (int j = 0; j < objList.length; j++){
+                                    ExtensionObject obj = objList[j];
+                                    List<ParameterBean> parameterBeanGroup = paramBeanGroupMap.get(j);
+                                    if (CollectionUtils.isEmpty(parameterBeanGroup)){
+                                        errorMap.put(String.valueOf(structNodeId.getIdentifier()), "arrayGroup与struct读取的不匹配");
+                                        sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("arrayGroup与struct读取的不匹配").append("\t");
+                                        break;
                                     }
+                                    List<ParameterBean> parameterList = parameterBeanGroup.stream().sorted(Comparator.comparing(ParameterBean :: getSort)).collect(Collectors.toList());
+                                    readPlc(resultMap, errorMap, sb, parameterList, structNodeId, obj);
                                 }
                             }
                         }else {
@@ -286,6 +278,35 @@ public class OPCUAServiceImpl implements PlcService {
         }
 
         return readReturnBean;
+    }
+
+    private static void readPlc(JSONObject resultMap, Map<String, Object> errorMap, StringBuilder sb, List<ParameterBean> parameterBeanList, NodeId structNodeId, ExtensionObject value) {
+        ByteString body = (ByteString) value.getBody();
+        byte[] bytes = body.bytes();
+        Integer isArraySort = null;
+        // 遍历参数列表 将返回的结构体的值与参数列表对应
+        for (int j = 0; j < parameterBeanList.size(); j++){
+            ParameterBean parameterBean = parameterBeanList.get(j);
+            if (null == bytes || bytes.length == 0){
+                errorMap.put(String.valueOf(structNodeId.getIdentifier()), "byte数组为空");
+                sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("byte数组为空").append("\t");
+                break;
+            }
+            if (!Objects.equals(isArraySort,parameterBean.getIsArraySort()) && parameterBean.getIsArraySort() != null){
+                bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
+            }
+            isArraySort = parameterBean.getIsArraySort();
+            // 解析byte数组
+            try {
+                bytes = bytesToObj(resultMap, bytes, parameterBean);
+            }catch (Exception e){
+                if (e instanceof ArrayIndexOutOfBoundsException){
+                    errorMap.put(String.valueOf(structNodeId.getIdentifier()),"解析数组越界");
+                } else {
+                    errorMap.put(String.valueOf(structNodeId.getIdentifier()),"数组解析失败");
+                }
+            }
+        }
     }
 
     /**
