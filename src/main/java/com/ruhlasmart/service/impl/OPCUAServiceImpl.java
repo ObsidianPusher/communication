@@ -245,13 +245,10 @@ public class OPCUAServiceImpl implements PlcService {
                                 for (int j = 0; j < objList.length; j++){
                                     ExtensionObject obj = objList[j];
                                     List<ParameterBean> parameterBeanGroup = paramBeanGroupMap.get(j);
-                                    if (CollectionUtils.isEmpty(parameterBeanGroup)){
-                                        errorMap.put(String.valueOf(structNodeId.getIdentifier()), "arrayGroup与struct读取的不匹配");
-                                        sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("arrayGroup与struct读取的不匹配").append("\t");
-                                        break;
+                                    if (!CollectionUtils.isEmpty(parameterBeanGroup)){
+                                        List<ParameterBean> parameterList = parameterBeanGroup.stream().sorted(Comparator.comparing(ParameterBean :: getSort)).collect(Collectors.toList());
+                                        readPlc(resultMap, errorMap, sb, parameterList, structNodeId, obj);
                                     }
-                                    List<ParameterBean> parameterList = parameterBeanGroup.stream().sorted(Comparator.comparing(ParameterBean :: getSort)).collect(Collectors.toList());
-                                    readPlc(resultMap, errorMap, sb, parameterList, structNodeId, obj);
                                 }
                             }
                         }else {
