@@ -386,7 +386,8 @@ public class OPCUAServiceImpl implements PlcService {
                 break;
             case Boolean:
                 // 如果是布尔类型 按顺序 读1位
-                resultMap.put(parameterBean.getName(), bytes[0]);
+                Integer b = Integer.parseInt(String.valueOf(bytes[0]));
+                resultMap.put(parameterBean.getName(), b);
                 // 截取剩下的
                 if (1 < bytes.length){
                     bytes = Arrays.copyOfRange(bytes, 1, bytes.length);
