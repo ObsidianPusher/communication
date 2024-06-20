@@ -376,7 +376,8 @@ public class OPCUAServiceImpl implements PlcService {
                 if (0 != strLength){
                     // 截取对应长度转为string
                     byte[] strByte = Arrays.copyOfRange(bytes, 0, strLength);
-                    resultMap.put(parameterBean.getName(),new String(strByte));
+                    // 截取前后空格
+                    resultMap.put(parameterBean.getName(), new String(strByte).replaceAll("\u0000","").trim());
                 }else {
                     resultMap.put(parameterBean.getName(), "");
                 }
