@@ -105,12 +105,12 @@
         <repository>
             <id>maven-public</id>
             <name>maven-public</name>
-            <url>http://120.55.127.124:10040/repository/maven-releases/</url>
+            <url>http://120.27.145.14:10040/repository/maven-releases/</url>
         </repository>
         <snapshotRepository>
             <id>maven-public</id>
             <name>maven-public</name>
-            <url>http://120.55.127.124:10040/repository/maven-releases/</url>
+            <url>http://120.27.145.14:10040/repository/maven-releases/</url>
         </snapshotRepository>
     </distributionManagement>
 

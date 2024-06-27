@@ -224,6 +224,7 @@ public class OPCUAServiceImpl implements PlcService {
                     // 批量读取 处理返回值
                     List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both, nodeIdStructList).get();
                     for (int i = 0;i < readDataValueList.size();i++){
+                        readNum++;
                         // 获取对应结构体的参数列表
                         DataValue dataValue = readDataValueList.get(i);
                         OpcUaNodeIdBean opcUaNodeIdBean = opcUaNodeIdBeans.get(i);
