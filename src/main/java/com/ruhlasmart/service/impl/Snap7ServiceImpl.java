@@ -147,35 +147,39 @@ public class Snap7ServiceImpl implements PlcService {
     private JSONObject readPlc(List<ParameterBean> parameterBeanList, byte[] content, Integer startAddress) {
         JSONObject resultMap = new JSONObject();
         for (ParameterBean parameterBean : parameterBeanList){
-            // 遍历parameterBeanList，将获取来的参数进行处理
-            int start = parameterBean.getSnap7StartAddress() - startAddress;
-            Object value;
-            // 数据类型 string类型
-            if (parameterBean.getDataType().equals(DataTypeEnum.String.getValue())){
-                byte[] buffer = Arrays.copyOfRange(content, start + 1,start + 2);
-                ParameterBean length = new ParameterBean();
-                length.setDataType(3);
-                int strLength = Integer.parseInt(PlcUtil.typeConversion(length,buffer).toString());
-                if (strLength == 0){
-                    value = "";
+            try {
+                // 遍历parameterBeanList，将获取来的参数进行处理
+                int start = parameterBean.getSnap7StartAddress() - startAddress;
+                Object value;
+                // 数据类型 string类型
+                if (parameterBean.getDataType().equals(DataTypeEnum.String.getValue())){
+                    byte[] buffer = Arrays.copyOfRange(content, start + 1,start + 2);
+                    ParameterBean length = new ParameterBean();
+                    length.setDataType(3);
+                    int strLength = Integer.parseInt(PlcUtil.typeConversion(length,buffer).toString());
+                    if (strLength == 0){
+                        value = "";
+                    }else {
+                        byte[] str = Arrays.copyOfRange(content, start + 2, start + 2 + strLength);
+                        value = PlcUtil.typeConversion(parameterBean,str);
+                    }
                 }else {
-                    byte[] str = Arrays.copyOfRange(content, start + 2, start + 2 + strLength);
-                    value = PlcUtil.typeConversion(parameterBean,str);
+                    byte[] buffer = Arrays.copyOfRange(content, start, start + parameterBean.getSize());
+                    value = PlcUtil.typeConversion(parameterBean,buffer);
                 }
-            }else {
-                byte[] buffer = Arrays.copyOfRange(content, start, start + parameterBean.getSize());
-                value = PlcUtil.typeConversion(parameterBean,buffer);
+                // 如果为float 则四舍五入
+                if (value instanceof Float && parameterBean.getMachineNumber() != null){
+                    BigDecimal bigDecimal = BigDecimal.valueOf((float) value);
+                    value = bigDecimal.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
+                }
+                // 如果为string 移除 空格
+                if (value instanceof String){
+                    value = value.toString().replaceAll("\u0000","").trim();
+                }
+                resultMap.put(parameterBean.getName(),value);
+            }catch (Exception e){
+                e.printStackTrace();
             }
-            // 如果为float 则四舍五入
-            if (value instanceof Float && parameterBean.getMachineNumber() != null){
-                BigDecimal bigDecimal = BigDecimal.valueOf((float) value);
-                value = bigDecimal.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
-            }
-            // 如果为string 移除 空格
-            if (value instanceof String){
-                value = value.toString().replaceAll("\u0000","").trim();
-            }
-            resultMap.put(parameterBean.getName(),value);
         }
         return resultMap;
     }
