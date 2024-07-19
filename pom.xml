@@ -8,7 +8,7 @@
     </parent>
     <groupId>com.ruhlasmart</groupId>
     <artifactId>communication</artifactId>
-    <version>3.3.3.0</version>
+    <version>3.4.0.0</version>
     <name>communication</name>
     <description>communication</description>
     <properties>
@@ -97,6 +97,12 @@
             <groupId>com.alibaba</groupId>
             <artifactId>fastjson</artifactId>
             <version>2.0.32</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+            <version>31.1-jre</version>
         </dependency>
 
     </dependencies>
