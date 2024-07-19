@@ -214,6 +214,8 @@ public class OPCUAServiceImpl implements PlcService {
                                 resultMap.put(parameterBean.getName(),1);
                             }else if (Objects.equals(dataValue.getValue().getValue(),false)){
                                 resultMap.put(parameterBean.getName(),0);
+                            }else if (dataValue.getValue().getValue() instanceof String){
+                                resultMap.put(parameterBean.getName(), String.valueOf(dataValue.getValue().getValue()).replaceAll("\u0000","").trim());
                             }else {
                                 resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
                             }
