@@ -214,10 +214,30 @@ public class OPCUAServiceImpl implements PlcService {
                                 resultMap.put(parameterBean.getName(),1);
                             }else if (Objects.equals(dataValue.getValue().getValue(),false)){
                                 resultMap.put(parameterBean.getName(),0);
-                            }else if (dataValue.getValue().getValue() instanceof String){
-                                resultMap.put(parameterBean.getName(), String.valueOf(dataValue.getValue().getValue()).replaceAll("\u0000","").trim());
                             }else {
-                                resultMap.put(parameterBean.getName(),dataValue.getValue().getValue());
+                                Object value = null;
+                                switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+                                    case Int:
+                                    case UInt:
+                                    case Int8:
+                                    case UInt8:
+                                    case Int16:
+                                    case UInt16:
+                                    case Int32:
+                                    case UInt32:
+                                        value = Integer.parseInt(dataValue.getValue().getValue().toString());
+                                        break;
+                                    case Float:
+                                        value = Float.valueOf(dataValue.getValue().getValue().toString());
+                                        break;
+                                    case Double:
+                                        value = Double.valueOf(dataValue.getValue().getValue().toString());
+                                        break;
+                                    default:
+                                        value = String.valueOf(dataValue.getValue().getValue()).replaceAll("\u0000","").trim();
+                                        break;
+                                }
+                                resultMap.put(parameterBean.getName(),value);
                             }
                         }else {
                             errorMap.put(parameterBean.getStruct(),dataValue.getStatusCode());
