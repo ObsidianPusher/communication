@@ -105,9 +105,7 @@ public class PlcUtil {
                 break;
             case Float:
                 byte[] bytes = new byte[4];
-                for (int i=0;i< buffer.length;i++){
-                    bytes[i] = buffer[buffer.length-1-i];
-                }
+                System.arraycopy(buffer, 0, bytes, 0, buffer.length);
                 obj = Utility.ByteArray2Float(bytes);
                 break;
             case String:

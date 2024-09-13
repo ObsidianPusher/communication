@@ -207,9 +207,9 @@ public class Utility {
         int val = buffer[0];
         String str = Integer.toBinaryString(val);
         str = addZeroForNum(str,8);
+        str = str.substring(str.length()-8);
         String[] strs = str.split("");
-        reverseArray(strs);
-        return Integer.parseInt(strs[bitNumber]);
+        return Integer.parseInt(strs[7-bitNumber]);
     }
 
     /**
