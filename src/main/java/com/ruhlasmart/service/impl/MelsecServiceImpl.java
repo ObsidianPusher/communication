@@ -160,14 +160,18 @@ public class MelsecServiceImpl  implements PlcService {
             byte[] buffer = operateResultExOne.Content;
             int start = 0;
             for (int i=0;i<numbers.length;i++){
-                int length = numbers[i]*2;
-                byte[] bytes = new byte[length];
-                System.arraycopy(buffer,start,bytes,0,length);
-                start += length;
-                ParameterBean parameterBean = list.get(i);
-                Object value = PlcUtil.melsecTypeConversion(parameterBean,bytes);
-                value = value.toString().replaceAll("\u0000", "").trim();
-                resultMap.put(parameterBean.getName(),value);
+                try {
+                    int length = numbers[i]*2;
+                    byte[] bytes = new byte[length];
+                    System.arraycopy(buffer,start,bytes,0,length);
+                    start += length;
+                    ParameterBean parameterBean = list.get(i);
+                    Object value = PlcUtil.melsecTypeConversion(parameterBean,bytes);
+                    value = value.toString().replaceAll("\u0000", "").trim();
+                    resultMap.put(parameterBean.getName(),value);
+                }catch (Exception e){
+                    e.printStackTrace();
+                }
             }
         }else {
             sb.append("read error :").append(operateResultExOne.Message);
@@ -194,17 +198,21 @@ public class MelsecServiceImpl  implements PlcService {
             byte[] buffer = operateResultExOne.Content;
             int start = 0;
             for (int i=0;i<numbers.length;i++){
-                int length = numbers[i] * 2;
-                byte[] bytes = new byte[length];
-                System.arraycopy(buffer,start,bytes,0,length);
-                start += length;
-                ParameterBean parameterBean = dbAddressValue.get(i);
-                Object value = PlcUtil.melsecTypeConversion(parameterBean, bytes);
-                if (value instanceof Float && parameterBean.getMaxDecimal() != null) {
-                    BigDecimal b = BigDecimal.valueOf((double) (Float) value);
-                    value = b.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
+                try {
+                    int length = numbers[i] * 2;
+                    byte[] bytes = new byte[length];
+                    System.arraycopy(buffer,start,bytes,0,length);
+                    start += length;
+                    ParameterBean parameterBean = dbAddressValue.get(i);
+                    Object value = PlcUtil.melsecTypeConversion(parameterBean, bytes);
+                    if (value instanceof Float && parameterBean.getMaxDecimal() != null) {
+                        BigDecimal b = BigDecimal.valueOf((double) (Float) value);
+                        value = b.setScale(parameterBean.getMaxDecimal(), RoundingMode.HALF_UP).floatValue();
+                    }
+                    resultMap.put(parameterBean.getName(),value);
+                }catch (Exception e){
+                    e.printStackTrace();
                 }
-                resultMap.put(parameterBean.getName(),value);
             }
         }else {
             sb.append("read error:").append(operateResultExOne.Message).append("\t");
