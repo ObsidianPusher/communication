@@ -188,6 +188,75 @@ public class Utility {
         return ByteBuffer.wrap(bytes).getFloat();
     }
 
+    public static int ByteArray2IntSymbol16(byte[] ary,boolean big) {
+        boolean isTrue = true;
+        if (ary.length == 1){
+            if (ary[0] < 0){
+                isTrue = false;
+            }else {
+                isTrue = true;
+            }
+        }
+        byte[] data;
+        if (isTrue){
+            data = new byte[2];
+        }else {
+            data  = new byte[2];
+            data[0] = -1;
+            data[1] = -1;
+        }
+        if (big){
+            int length = 2-ary.length;
+            for (int i=0;i<ary.length;i++){
+                data[length+i] = ary[i];
+            }
+        }else {
+            for (int i=0;i<ary.length;i++){
+                data[1-i] = ary[i];
+            }
+        }
+        return (int) ((data[0] << 8) | (data[1] & 0xFF));
+    }
+
+    /**
+     * 将byte[]转成int 32位有符号
+     * @param ary
+     * @return int
+     */
+    public static int ByteArray2IntSymbol32(byte[] ary,boolean big) {
+        boolean isTrue = true;
+        if (ary.length == 1){
+            if (ary[0] < 0){
+                isTrue = false;
+            }else {
+                isTrue = true;
+            }
+        }
+        byte[] data;
+        if (isTrue){
+            data = new byte[4];
+        }else {
+            data  = new byte[4];
+            data[0] = -1;
+            data[1] = -1;
+            data[2] = -1;
+            data[3] = -1;
+        }
+        if (big){
+            int length = 4-ary.length;
+            for (int i=0;i<ary.length;i++){
+                data[length+i] = ary[i];
+            }
+        }else {
+            for (int i=0;i<ary.length;i++){
+                data[3-i] = ary[i];
+            }
+        }
+        return (int) (( (data[0] & 0xFF) << 24) | ((data[1] & 0xFF) << 16) | ((data[2] & 0xFF) << 8) | (data[3] & 0xFF));
+    }
+
+
+
     /**
      * 将byte[]转成float 不高地位转换
      * @param ary

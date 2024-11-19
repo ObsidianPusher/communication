@@ -85,7 +85,25 @@ public class MelsecServiceImpl  implements PlcService {
                 List<String> tagsList = readBean.getTagsList();
                 List<Short> numberList = readBean.getNumberList();
                 List<ParameterBean> dbAddressValue = readBean.getDbAddressValue();
-                if (Objects.equals(key,OTHER)){
+                if (!Objects.equals(key,OTHER)){
+                    int max = 0;
+                    short[] numbers = {};
+                    String[] tags = {};
+                    List<ParameterBean> list = new ArrayList<>();
+                    for (int i=0;i<numberList.size();i++){
+                        max += numberList.get(i);
+                        numbers = Utility.addShort(numbers,numberList.get(i));
+                        tags = Utility.addString(tags,tagsList.get(i));
+                        list.add(dbAddressValue.get(i));
+                        if (max > MAX || i == numberList.size() - 1){
+                            readStringTag(melsecMcNet, tags,numbers,list,resultMap,sb);
+                            max = 0;
+                            list = new ArrayList<>();
+                            tags = new String[]{};
+                            numbers = new short[]{};
+                        }
+                    }
+                }else {
                     int max = 0;
                     short[] numbers = {};
                     String[] tags = {};
@@ -105,32 +123,6 @@ public class MelsecServiceImpl  implements PlcService {
                     }
                 }
             }
-            for (String key : melsecReadMap.keySet()){
-                ReadBean readBean = melsecReadMap.get(key);
-                List<String> tagsList = readBean.getTagsList();
-                List<Short> numberList = readBean.getNumberList();
-                List<ParameterBean> dbAddressValue = readBean.getDbAddressValue();
-                if (!Objects.equals(key,OTHER)) {
-                    int max = 0;
-                    short[] numbers = {};
-                    String[] tags = {};
-                    List<ParameterBean> list = new ArrayList<>();
-                    for (int i=0;i<numberList.size();i++){
-                        max += numberList.get(i);
-                        numbers = Utility.addShort(numbers,numberList.get(i));
-                        tags = Utility.addString(tags,tagsList.get(i));
-                        list.add(dbAddressValue.get(i));
-                        if (max > MAX || i == numberList.size() - 1){
-                            readStringTag(melsecMcNet, tags,numbers,list,resultMap,sb);
-                            max = 0;
-                            list = new ArrayList<>();
-                            tags = new String[]{};
-                            numbers = new short[]{};
-                        }
-                    }
-                }
-            }
-
             if (Objects.equals(sb.toString(),"")){
                 readReturnBean.setReadStatus(true);
                 readReturnBean.setReadMap(resultMap);

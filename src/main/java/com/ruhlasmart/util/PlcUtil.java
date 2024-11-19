@@ -100,13 +100,17 @@ public class PlcUtil {
                 obj = buffer[0] & 0xFF;
                 break;
             case Int16:
+                obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2IntSymbol16(buffer,true):Utility.ByteArray2IntSymbol16(buffer,false);
+                break;
             case Int32:
-                obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2Int(buffer,true):Utility.ByteArray2Int(buffer,false);
+                obj = parameterBean.getIsBigEndian()==1?Utility.ByteArray2IntSymbol32(buffer,true):Utility.ByteArray2IntSymbol32(buffer,false);
                 break;
             case Float:
                 byte[] bytes = new byte[4];
-                System.arraycopy(buffer, 0, bytes, 0, buffer.length);
-                obj = Utility.ByteArray2Float(bytes);
+                for (int i=0;i< buffer.length;i++){
+                    bytes[i] = buffer[buffer.length-1-i];
+                }
+                obj = Utility.ByteArray2FloatNoChange(bytes);
                 break;
             case String:
                 obj = new String(buffer);
