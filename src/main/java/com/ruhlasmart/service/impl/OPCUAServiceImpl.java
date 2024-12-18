@@ -210,35 +210,37 @@ public class OPCUAServiceImpl implements PlcService {
                         ParameterBean parameterBean = nodeIdParameterBeanList.get(i);
                         if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
                             readNum++;
-                            if (Objects.equals(dataValue.getValue().getValue(),true)){
-                                resultMap.put(parameterBean.getName(),1);
-                            }else if (Objects.equals(dataValue.getValue().getValue(),false)){
-                                resultMap.put(parameterBean.getName(),0);
-                            }else {
-                                Object value = null;
-                                switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
-                                    case Int:
-                                    case UInt:
-                                    case Int8:
-                                    case UInt8:
-                                    case Int16:
-                                    case UInt16:
-                                    case Int32:
-                                    case UInt32:
-                                        value = Integer.parseInt(dataValue.getValue().getValue().toString());
-                                        break;
-                                    case Float:
-                                        value = Float.valueOf(dataValue.getValue().getValue().toString());
-                                        break;
-                                    case Double:
-                                        value = Double.valueOf(dataValue.getValue().getValue().toString());
-                                        break;
-                                    default:
-                                        value = String.valueOf(dataValue.getValue().getValue()).replaceAll("\u0000","").trim();
-                                        break;
-                                }
-                                resultMap.put(parameterBean.getName(),value);
+                            Object value;
+                            Object plcValue = dataValue.getValue().getValue();
+                            switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))) {
+                                case Int:
+                                case UInt:
+                                case Int8:
+                                case UInt8:
+                                case Int16:
+                                case UInt16:
+                                case Int32:
+                                case UInt32:
+                                    value = Integer.parseInt(plcValue.toString());
+                                    break;
+                                case Float:
+                                    value = Float.valueOf(plcValue.toString());
+                                    break;
+                                case Double:
+                                    value = Double.valueOf(plcValue.toString());
+                                    break;
+                                case Boolean:
+                                    if (Objects.equals(plcValue, true) || Objects.equals(plcValue, "true")) {
+                                        value = 1;
+                                    } else {
+                                        value = 0;
+                                    }
+                                    break;
+                                default:
+                                    value = String.valueOf(plcValue).replaceAll("\u0000", "").trim();
+                                    break;
                             }
+                            resultMap.put(parameterBean.getName(), value);
                         }else {
                             errorMap.put(parameterBean.getStruct(),dataValue.getStatusCode());
                             sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
