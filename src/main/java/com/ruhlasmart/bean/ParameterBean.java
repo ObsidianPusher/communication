@@ -63,4 +63,9 @@ public class ParameterBean {
      * ETHERNETIP 所需参数
      */
     private String ethernet_name;
+
+    /**
+     * 报警对应信息
+     */
+    private String alarmMessage;
 }
