@@ -74,4 +74,10 @@ public class PlcBean {
      * OPCUA endpoint url
      */
     private String endpointUrl;
+
+    /**
+     * 签名规则
+     * 0:Basic128Rsa15;1:Basic256sha256;2:Basic256;3:Aes128_Sha256_Rsa0aep;4:Aes256_Sha256_RsaPss;5:None
+     */
+    private Integer encryption;
 }

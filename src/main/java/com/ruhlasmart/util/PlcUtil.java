@@ -2,6 +2,7 @@ package com.ruhlasmart.util;
 
 import com.ruhlasmart.bean.ParameterBean;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -225,5 +226,70 @@ public class PlcUtil {
             tNewList.add(subList);
         }
         return tNewList;
+    }
+
+    /**
+     * 解析opcua标签结果
+     * @param parameterBean
+     * @param dataValue
+     * @return
+     */
+    public static Object setOpcUaValue(ParameterBean parameterBean, DataValue dataValue) {
+        Object value;
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
+            case Int:
+            case UInt:
+            case Int8:
+            case UInt8:
+            case Int16:
+            case UInt16:
+            case Int32:
+            case UInt32:
+                value = Integer.parseInt(dataValue.getValue().getValue().toString());
+                break;
+            case Float:
+                value = Float.valueOf(dataValue.getValue().getValue().toString());
+                break;
+            case Double:
+                value = Double.valueOf(dataValue.getValue().getValue().toString());
+                break;
+            case BooleanArray:
+                Boolean[] booleanList = (Boolean[]) dataValue.getValue().getValue();
+                boolean data = booleanList[parameterBean.getSingleSort()];
+                if (data){
+                    value = 1;
+                }else {
+                    value = 0;
+                }
+                break;
+            case IntegerArray:
+                Integer[] integerList = (Integer[]) dataValue.getValue().getValue();
+                value = integerList[parameterBean.getSingleSort()];
+                break;
+            case FloatArray:
+                Float[] floatList = (Float[]) dataValue.getValue().getValue();
+                value = floatList[parameterBean.getSingleSort()];
+                break;
+            case DoubleArray:
+                Double[] doubleList = (Double[]) dataValue.getValue().getValue();
+                value = doubleList[parameterBean.getSingleSort()];
+                break;
+            case ShortArray:
+                Short[] shortList = (Short[]) dataValue.getValue().getValue();
+                value = shortList[parameterBean.getSingleSort()];
+                break;
+            case Boolean:
+                boolean bool = Boolean.parseBoolean(dataValue.getValue().getValue().toString());
+                if (bool){
+                    value = 1;
+                }else {
+                    value = 0;
+                }
+                break;
+            default:
+                value = String.valueOf(dataValue.getValue().getValue()).replaceAll("\u0000","").trim();
+                break;
+        }
+        return value;
     }
 }

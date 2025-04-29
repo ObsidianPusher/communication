@@ -51,13 +51,37 @@ public class ParameterBean {
 
     /**
      * opcua 所需参数
+     * 命名空间
      */
     private Integer namespace;
+    /**
+     * 标签
+     */
     private String identifier;
+    /**
+     * 结构体标签
+     */
     private String struct;
+    /**
+     * 结构体内排序
+     */
     private Integer sort;
+    /**
+     * 数组排序
+     */
     private Integer isArraySort;
+    /**
+     * 数组分组
+     */
     private Integer arrayGroup;
+    /**
+     * 单值排序
+     */
+    private Integer singleSort;
+    /**
+     * 数组层级
+     */
+    private Integer arrayLevel;
 
     /**
      * ETHERNETIP 所需参数

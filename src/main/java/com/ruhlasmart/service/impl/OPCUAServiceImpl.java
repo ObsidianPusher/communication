@@ -1,16 +1,14 @@
 package com.ruhlasmart.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson2.JSON;
 import com.ruhlasmart.bean.*;
+import com.ruhlasmart.enums.EnctyptionEnum;
 import com.ruhlasmart.service.PlcService;
 import com.ruhlasmart.util.*;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
-import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfig;
-import org.eclipse.milo.opcua.sdk.client.api.identity.AnonymousProvider;
+import org.eclipse.milo.opcua.sdk.client.api.identity.IdentityProvider;
 import org.eclipse.milo.opcua.sdk.client.api.identity.UsernameProvider;
-import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
 import org.eclipse.milo.opcua.stack.core.types.builtin.*;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
@@ -20,9 +18,13 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.io.StringWriter;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.KeyPair;
+import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -58,77 +60,47 @@ public class OPCUAServiceImpl implements PlcService {
             if (!Files.exists(securityTempDir)) {
                 throw new Exception("不能够创建安全路径: " + securityTempDir);
             }
-            KeyStoreLoader loader = new KeyStoreLoader().load(securityTempDir,plcBean.getCertPassword(),plcBean.getIp(),plcBean.getCertName());
-            //安全策略选择
-            OpcUaClientConfig config;
-            if (Objects.equals(plcBean.getOpcuaEnableLogin(),1) && Objects.equals(plcBean.getOpcuaEnableCertificate(),0)){
-                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
-                        endpoints ->
-                                endpoints.stream()
-                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
-                                        .findFirst(),
-                        configBuilder ->
-                                configBuilder
-                                        .setApplicationName(LocalizedText.english("opcua"))
-                                        .setApplicationUri("urn:JavaClient")
-                                        //访问方式
-                                        .setIdentityProvider(new UsernameProvider(plcBean.getUserName(),plcBean.getPassword()))
-                                        .setRequestTimeout(UInteger.valueOf(5000))
-                                        .build());
-            }else if (Objects.equals(plcBean.getOpcuaEnableLogin(),1) && Objects.equals(plcBean.getOpcuaEnableCertificate(),1)){
-                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
-                        endpoints ->
-                                endpoints.stream()
-                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
-                                        .findFirst(),
-                        configBuilder ->
-                                configBuilder
-                                        .setApplicationName(LocalizedText.english("opcua"))
-                                        .setApplicationUri("urn:JavaClient")
-                                        .setCertificate(loader.getClientCertificate())
-                                        .setKeyPair(loader.getClientKeyPair())
-                                        //访问方式
-                                        .setIdentityProvider(new UsernameProvider(plcBean.getUserName(),plcBean.getPassword()))
-                                        .setRequestTimeout(UInteger.valueOf(5000))
-                                        .build());
-            }else if (Objects.equals(plcBean.getOpcuaEnableLogin(),0) && Objects.equals(plcBean.getOpcuaEnableCertificate(),1)){
-                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
-                        endpoints ->
-                                endpoints.stream()
-                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
-                                        .findFirst(),
-                        configBuilder ->
-                                configBuilder
-                                        .setApplicationName(LocalizedText.english("opcua"))
-                                        .setApplicationUri("urn:JavaClient")
-                                        .setCertificate(loader.getClientCertificate())
-                                        .setKeyPair(loader.getClientKeyPair())
-                                        //访问方式
-                                        .setIdentityProvider(new AnonymousProvider())
-                                        .setRequestTimeout(UInteger.valueOf(5000))
-                                        .build());
-            }else {
-                //过滤掉不需要的安全策略，选择一个自己需要的安全策略
-                opcClient = OpcUaClient.create(plcBean.getEndpointUrl(),
-                        endpoints ->
-                                endpoints.stream()
-                                        .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
-                                        .findFirst(),
-                        configBuilder ->
-                                configBuilder
-                                        .setApplicationName(LocalizedText.english("opcua"))
-                                        .setApplicationUri("urn:JavaClient")
-                                        //访问方式
-                                        .setIdentityProvider(new AnonymousProvider())
-                                        .setRequestTimeout(UInteger.valueOf(5000))
-                                        .build());
+            KeyStoreLoader loader = new KeyStoreLoader().load(securityTempDir, plcBean.getCertPassword(), plcBean.getIp(), plcBean.getCertName());
+
+            OpcUaClientBean opcUaClientBean = new OpcUaClientBean();
+            opcUaClientBean.setEndpointUrl(plcBean.getEndpointUrl());
+            opcUaClientBean.setSecurityPolicy(EnctyptionEnum.getEnctyption(plcBean.getEncryption()));
+            if (plcBean.getOpcuaEnableLogin() == 1) {
+                IdentityProvider identityProvider = new UsernameProvider(plcBean.getUserName(), plcBean.getPassword());
+                opcUaClientBean.setIdentityProvider(identityProvider);
             }
+            X509Certificate clientCertificate;
+            KeyPair clientKeyPair;
+            if (plcBean.getOpcuaEnableCertificate() == 1) {
+                clientCertificate = loader.getClientCertificate();
+                clientKeyPair = loader.getClientKeyPair();
+            } else {
+                clientKeyPair = null;
+                clientCertificate = null;
+            }
+
+            opcClient = OpcUaClient.create(opcUaClientBean.getEndpointUrl(),
+                    endpoints ->
+                            endpoints.stream()
+                                    .filter(e -> e.getSecurityPolicyUri().equals(opcUaClientBean.getSecurityPolicy()))
+                                    .findFirst(),
+                    configBuilder ->
+                            configBuilder
+                                    .setApplicationName(LocalizedText.english("opcua"))
+                                    .setApplicationUri("urn:JavaClient")
+                                    .setCertificate(clientCertificate)
+                                    .setKeyPair(clientKeyPair)
+                                    //访问方式
+                                    .setIdentityProvider(opcUaClientBean.getIdentityProvider())
+                                    .setRequestTimeout(UInteger.valueOf(5000))
+                                    .build());
             opcClient.connect().get();
-        }catch (Exception e){
+        } catch (Exception e) {
             StringWriter sw = PlcUtil.printError(e);
             log.error("connect opcua fail: " + sw);
             clientReturnBean.setIsConnected(false);
         }
+        log.info("连接成功");
         clientReturnBean.setObject(opcClient);
         return clientReturnBean;
     }
@@ -162,7 +134,7 @@ public class OPCUAServiceImpl implements PlcService {
         readReturnBean.setReadStatus(false);
         int readNum = 0;
         if (readDataFromPlcBean.getClient() instanceof OpcUaClient){
-            Map<String,Object> errorMap = new HashMap<>();
+            Map<String,Object> errorMap = new HashMap<>(8);
             try {
                 // 批量参数列表读取
                 List<NodeId> nodeIdList = new ArrayList<>();
@@ -170,7 +142,6 @@ public class OPCUAServiceImpl implements PlcService {
                 List<ParameterBean> nodeIdParameterBeanList = new ArrayList<>();
                 // 存放结构体读取数据
                 List<NodeId> nodeIdStructList = new ArrayList<>();
-                Map<NodeId, Integer> structGroup = new HashMap<>();
                 // 存放结构体数据 及其参数列表
                 List<OpcUaNodeIdBean> opcUaNodeIdBeans = new ArrayList<>();
                 List<ParameterBean> parameterBeans = readDataFromPlcBean.getParameterBeanList();
@@ -178,13 +149,13 @@ public class OPCUAServiceImpl implements PlcService {
                     NodeId nodeId;
                     if (StringUtils.hasLength(parameterBean.getStruct())){
                         // 按结构体区分 如果结构体有值 则按结构体去读取数据
-                        nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getStruct());
+                        nodeId = new NodeId(parameterBean.getNamespace(), parameterBean.getStruct());
                         if (!nodeIdStructList.contains(nodeId)){
                             nodeIdStructList.add(nodeId);
                             // 按顺序排放 nodeId 和对应的 parameterStructList
                             List<ParameterBean> parameterList = parameterBeans.stream()
                                     .filter((ParameterBean parameter) -> parameterBean.getStruct().equals(parameter.getStruct()))
-                                    .sorted(Comparator.comparing(ParameterBean :: getSort))
+                                    .sorted(Comparator.comparing(ParameterBean::getSort).thenComparing(ParameterBean::getIsArraySort))
                                     .collect(Collectors.toList());
                             // 写入对象
                             OpcUaNodeIdBean opcUaNodeIdBean = new OpcUaNodeIdBean()
@@ -202,48 +173,32 @@ public class OPCUAServiceImpl implements PlcService {
 
                 OpcUaClient opcUaClient = (OpcUaClient) readDataFromPlcBean.getClient();
                 StringBuilder sb = new StringBuilder();
-                if (!nodeIdList.isEmpty()){
+                // 标签读取 处理返回值
+                if (!nodeIdList.isEmpty()) {
                     // 单个读取 处理返回值
-                    List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both,nodeIdList).get();
-                    for (int i = 0;i < readDataValueList.size();i++){
-                        DataValue dataValue = readDataValueList.get(i);
-                        ParameterBean parameterBean = nodeIdParameterBeanList.get(i);
-                        if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0){
-                            readNum++;
-                            Object value;
-                            Object plcValue = dataValue.getValue().getValue();
-                            switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))) {
-                                case Int:
-                                case UInt:
-                                case Int8:
-                                case UInt8:
-                                case Int16:
-                                case UInt16:
-                                case Int32:
-                                case UInt32:
-                                    value = Integer.parseInt(plcValue.toString());
-                                    break;
-                                case Float:
-                                    value = Float.valueOf(plcValue.toString());
-                                    break;
-                                case Double:
-                                    value = Double.valueOf(plcValue.toString());
-                                    break;
-                                case Boolean:
-                                    if (Objects.equals(plcValue, true) || Objects.equals(plcValue, "true")) {
-                                        value = 1;
-                                    } else {
-                                        value = 0;
-                                    }
-                                    break;
-                                default:
-                                    value = String.valueOf(plcValue).replaceAll("\u0000", "").trim();
-                                    break;
+                    int readMaxSiz = 200;
+                    List<NodeId> nodeIdListSub;
+                    if (nodeIdList.size() > readMaxSiz) {
+                        int flagValue = BigDecimal.valueOf(nodeIdList.size()).divide(BigDecimal.valueOf(readMaxSiz), 0, RoundingMode.CEILING).intValue();
+                        for (int flag = 0; flag < flagValue; flag++) {
+                            if ((flag + 1) * readMaxSiz > nodeIdList.size()) {
+                                nodeIdListSub = nodeIdList.subList(flag * readMaxSiz, nodeIdList.size());
+                            } else {
+                                nodeIdListSub = nodeIdList.subList(flag * readMaxSiz, (flag + 1) * readMaxSiz);
                             }
-                            resultMap.put(parameterBean.getName(), value);
-                        }else {
-                            errorMap.put(parameterBean.getStruct(),dataValue.getStatusCode());
-                            sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
+                            List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both, nodeIdListSub).get();
+                            for (int i = 0; i < readDataValueList.size(); i++) {
+                                DataValue dataValue = readDataValueList.get(i);
+                                ParameterBean parameterBean = nodeIdParameterBeanList.get(flag * readMaxSiz + i);
+                                readNum = readOpcUa(resultMap, readNum, errorMap, sb, dataValue, parameterBean);
+                            }
+                        }
+                    } else {
+                        List<DataValue> readDataValueList = opcUaClient.readValues(0.0, TimestampsToReturn.Both, nodeIdList).get();
+                        for (int i = 0; i < readDataValueList.size(); i++) {
+                            DataValue dataValue = readDataValueList.get(i);
+                            ParameterBean parameterBean = nodeIdParameterBeanList.get(i);
+                            readNum = readOpcUa(resultMap, readNum, errorMap, sb, dataValue, parameterBean);
                         }
                     }
                 }
@@ -307,25 +262,24 @@ public class OPCUAServiceImpl implements PlcService {
         byte[] bytes = body.bytes();
         Integer isArraySort = null;
         // 遍历参数列表 将返回的结构体的值与参数列表对应
-        for (int j = 0; j < parameterBeanList.size(); j++){
-            ParameterBean parameterBean = parameterBeanList.get(j);
-            if (null == bytes || bytes.length == 0){
+        for (ParameterBean parameterBean : parameterBeanList) {
+            if (null == bytes || bytes.length == 0) {
                 errorMap.put(String.valueOf(structNodeId.getIdentifier()), "byte数组为空");
                 sb.append("read nodeId error: ").append(structNodeId.getIdentifier()).append("byte数组为空").append("\t");
                 break;
             }
-            if (!Objects.equals(isArraySort,parameterBean.getIsArraySort()) && parameterBean.getIsArraySort() != null){
+            if (!Objects.equals(isArraySort, parameterBean.getIsArraySort()) && parameterBean.getIsArraySort() != null) {
                 bytes = Arrays.copyOfRange(bytes, 4, bytes.length);
             }
             isArraySort = parameterBean.getIsArraySort();
             // 解析byte数组
             try {
                 bytes = bytesToObj(resultMap, bytes, parameterBean);
-            }catch (Exception e){
-                if (e instanceof ArrayIndexOutOfBoundsException){
-                    errorMap.put(String.valueOf(structNodeId.getIdentifier()),"解析数组越界");
+            } catch (Exception e) {
+                if (e instanceof ArrayIndexOutOfBoundsException) {
+                    errorMap.put(String.valueOf(structNodeId.getIdentifier()), "解析数组越界");
                 } else {
-                    errorMap.put(String.valueOf(structNodeId.getIdentifier()),"数组解析失败");
+                    errorMap.put(String.valueOf(structNodeId.getIdentifier()), "数组解析失败");
                 }
             }
         }
@@ -478,5 +432,23 @@ public class OPCUAServiceImpl implements PlcService {
     @Override
     public String getCode() {
         return PlcServiceCodeEnum.OPCUA.protocolName();
+    }
+
+    private int readOpcUa(JSONObject resultMap, int readNum, Map<String, Object> errorMap, StringBuilder sb, DataValue dataValue, ParameterBean parameterBean) {
+        if (null != dataValue.getStatusCode() && dataValue.getStatusCode().getValue() == 0) {
+            readNum++;
+            Object value;
+            try {
+                value = PlcUtil.setOpcUaValue(parameterBean, dataValue);
+            } catch (Exception e) {
+                log.error("-=-=Wrong point： {}", parameterBean.getName());
+                throw new RuntimeException("-=ERROR", e);
+            }
+            resultMap.put(parameterBean.getName(), value);
+        } else {
+            errorMap.put(parameterBean.getStruct(), dataValue.getStatusCode());
+            sb.append("read nodeId error: ").append(parameterBean.getName()).append(dataValue.getStatusCode()).append("\t");
+        }
+        return readNum;
     }
 }

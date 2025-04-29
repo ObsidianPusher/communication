@@ -13,7 +13,13 @@ public enum DataTypeEnum {
     Double(10),
     String(11),
     Boolean(12),
-    ByteArray(13);
+    ByteArray(13),
+    BooleanArray(16),
+    IntegerArray(14),
+    FloatArray(15),
+    ShortArray(17),
+    DoubleArray(18),
+    ;
 
     private Integer value;
 

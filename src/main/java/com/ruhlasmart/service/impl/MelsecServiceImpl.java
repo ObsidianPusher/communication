@@ -252,10 +252,10 @@ public class MelsecServiceImpl  implements PlcService {
      */
     private OperateResult writeToPlc(MelsecMcNet melsecMcNet, ParameterBean parameterBean){
         OperateResult result = new OperateResult();
-        switch (DataTypeEnum.getValues(parameterBean.getDataTypeId())){
+        switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataTypeId()))){
             case Int8:
             case Int16:
-                result = melsecMcNet.Write(parameterBean.getAddress(), Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()),parameterBean.getIsBigEndian()==1?true:false,2));
+                result = melsecMcNet.Write(parameterBean.getAddress(), Utility.numberToByteArr(Integer.parseInt(parameterBean.getValue().toString()), parameterBean.getIsBigEndian() == 1,2));
                 break;
             case Int32:
                 result = melsecMcNet.Write(parameterBean.getAddress(),Integer.parseInt(parameterBean.getValue().toString()));
@@ -266,9 +266,7 @@ public class MelsecServiceImpl  implements PlcService {
             case String:
                 byte[] bytes = new byte[parameterBean.getSize() * 2];
                 byte[] strBytes = parameterBean.getValue().toString().getBytes(StandardCharsets.UTF_8);
-                for (int i=0;i<strBytes.length;i++){
-                    bytes[i] = strBytes[i];
-                }
+                System.arraycopy(strBytes, 0, bytes, 0, strBytes.length);
                 result = melsecMcNet.Write(parameterBean.getAddress(),bytes);
                 break;
             case Boolean:
