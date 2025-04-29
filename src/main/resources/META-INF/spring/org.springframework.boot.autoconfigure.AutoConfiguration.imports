@@ -1,0 +1,6 @@
+com.ruhlasmart.service.impl.ABServiceImpl
+com.ruhlasmart.service.impl.AdsServiceImpl
+com.ruhlasmart.service.impl.MelsecServiceImpl
+com.ruhlasmart.service.impl.ModbusServiceImpl
+com.ruhlasmart.service.impl.OPCUAServiceImpl
+com.ruhlasmart.service.impl.Snap7ServiceImpl
