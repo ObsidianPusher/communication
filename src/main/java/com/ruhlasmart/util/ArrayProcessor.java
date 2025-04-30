@@ -22,7 +22,7 @@ public class ArrayProcessor {
 
     public static <T> void processArray(T[] array, List<ParameterBean> parameterBeanList, JSONObject resultMap, Function<T, Object> processor) {
         for (ParameterBean parameterBean : parameterBeanList) {
-            int index = parameterBean.getArrayGroup();
+            int index = parameterBean.getSingleSort();
             if (index < array.length) {
                 resultMap.put(parameterBean.getName(), processor.apply(array[index]));
             }
