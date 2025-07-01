@@ -6,6 +6,7 @@ import com.ruhlasmart.bean.*;
 import com.ruhlasmart.service.PlcService;
 import com.ruhlasmart.util.DataTypeEnum;
 import com.ruhlasmart.util.PlcServiceCodeEnum;
+import com.ruhlasmart.util.PlcUtil;
 import etherip.EtherNetIP;
 import etherip.types.CIPData;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +44,7 @@ public class ABServiceImpl implements PlcService {
             etherNetIP.connectTcp();
             clientReturnBean.setIsConnected(true);
         } catch (Exception e){
-            log.error("{} connectServer error:{}", etherNetIP, e.getMessage());
+            log.error("{} connectServer error:{}", etherNetIP, PlcUtil.printError(e));
             clientReturnBean.setIsConnected(false);
         }
         clientReturnBean.setObject(etherNetIP);
@@ -53,17 +54,15 @@ public class ABServiceImpl implements PlcService {
     @Override
     public Object reconnectionPlc(Object client) {
         if (client instanceof EtherNetIP){
+            EtherNetIP etherNetIP = (EtherNetIP) client;
             try {
-                ((EtherNetIP)client).connectTcp();
+                etherNetIP.connectTcp();
+                return client;
             } catch (Exception e) {
-                log.error("{} connectServer error:{}", client, e.getMessage());
-                e.printStackTrace();
+                log.error("{} connectServer error:{}", client, PlcUtil.printError(e));
             }
-            return client;
-        } else {
-            log.error("not AllenBradleyNet client");
-            return null;
         }
+        return null;
     }
 
     @Override

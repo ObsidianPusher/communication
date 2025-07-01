@@ -174,11 +174,28 @@ public class PlcUtil {
      * @param e
      * @return
      */
-    public static StringWriter printError(Exception e){
+//    public static StringWriter printError(Exception e){
+//        StringWriter sw = new StringWriter();
+//        PrintWriter printWriter = new PrintWriter(sw);
+//        e.printStackTrace(printWriter);
+//        return sw;
+//    }
+    public static String printError(Exception e) {
+        StackTraceElement stackTraceElement;
         StringWriter sw = new StringWriter();
-        PrintWriter printWriter = new PrintWriter(sw);
-        e.printStackTrace(printWriter);
-        return sw;
+        e.printStackTrace(new PrintWriter(sw));
+        String errorMessage = sw.toString();
+        if (e.getStackTrace().length > 0) {
+            stackTraceElement = e.getStackTrace()[0];
+            errorMessage = String.format("\nFile========== %s\nLine========== %d\nMethod========== %s\n程序异常栈信息========== %s",
+                    stackTraceElement.getFileName(),
+                    stackTraceElement.getLineNumber(),
+                    stackTraceElement.getMethodName(),
+                    sw
+            );
+        }
+        log.error(errorMessage);
+        return errorMessage;
     }
 
     /**
