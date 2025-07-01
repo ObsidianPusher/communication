@@ -97,7 +97,7 @@ public class OPCUAServiceImpl implements PlcService {
                                     .build());
             opcClient.connect().get();
         } catch (Exception e) {
-            StringWriter sw = PlcUtil.printError(e);
+            String sw = PlcUtil.printError(e);
             log.error("connect opcua fail: " + sw);
             clientReturnBean.setIsConnected(false);
         }
@@ -271,7 +271,7 @@ public class OPCUAServiceImpl implements PlcService {
                     readReturnBean.setMessage(sb.toString());
                 }
             }catch (Exception e){
-                StringWriter sw = PlcUtil.printError(e);
+                String sw = PlcUtil.printError(e);
                 log.error("read opcua error:" + sw);
                 readReturnBean.setMessage("read opcua error:" + sw);
             }
@@ -298,7 +298,7 @@ public class OPCUAServiceImpl implements PlcService {
             OpcUaClient opcUaClient = (OpcUaClient) client;
             statusCode = opcUaClient.writeValue(nodeId, dataValue).get();
         } catch (Exception e){
-            StringWriter sw = PlcUtil.printError(e);
+            String sw = PlcUtil.printError(e);
             log.error("write opcua data error:" + sw);
         }
         return statusCode;
@@ -326,7 +326,7 @@ public class OPCUAServiceImpl implements PlcService {
             }
             statusCodeList = opcUaClient.writeValues(nodeIdList,dataValueList).get();
         }catch (Exception e){
-            StringWriter sw = PlcUtil.printError(e);
+            String sw = PlcUtil.printError(e);
             log.error("write opcua data error:" + sw);
         }
         return statusCodeList;
