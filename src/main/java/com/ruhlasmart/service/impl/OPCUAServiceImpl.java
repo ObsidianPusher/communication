@@ -26,6 +26,7 @@ import java.nio.file.Paths;
 import java.security.KeyPair;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -297,13 +298,17 @@ public class OPCUAServiceImpl implements PlcService {
                 log.error("opcUa Invalid client, client is null");
                 throw new IllegalArgumentException("opcUa Invalid client, client is null");
             }
+            if (parameterBean.getNamespace() == null || parameterBean.getIdentifier() == null) {
+                log.error("parameter param Invalid. " + parameterBean);
+                throw new IllegalArgumentException("parameter param Invalid" + parameterBean);
+            }
             NodeId nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getIdentifier());
             Object value = PlcUtil.setValue(parameterBean);
             DataValue dataValue = new DataValue(new Variant(value),null,null);
-            statusCode = opcUaClient.writeValue(nodeId, dataValue).get();
+            statusCode = opcUaClient.writeValue(nodeId, dataValue).get(10, TimeUnit.SECONDS);
         } catch (Exception e){
-            String sw = PlcUtil.printError(e);
-            log.error("write opcua data error:" + sw);
+            log.error("write opcua data error.", e);
+            PlcUtil.printError(e);
         }
         return statusCode;
     }
@@ -332,10 +337,14 @@ public class OPCUAServiceImpl implements PlcService {
                 nodeIdList.add(nodeId);
                 dataValueList.add(dataValue);
             }
-            statusCodeList = opcUaClient.writeValues(nodeIdList, dataValueList).get();
+            if (nodeIdList.isEmpty()) {
+                log.error("nodeIdList is Empty");
+                throw new IllegalArgumentException("nodeIdList is Empty");
+            }
+            statusCodeList = opcUaClient.writeValues(nodeIdList, dataValueList).get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
-            String sw = PlcUtil.printError(e);
-            log.error("write opcua data error:" + sw);
+            log.error("write opcua data error", e);
+            PlcUtil.printError(e);
         }
         return statusCodeList;
     }
