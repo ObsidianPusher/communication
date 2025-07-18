@@ -292,10 +292,14 @@ public class OPCUAServiceImpl implements PlcService {
     public StatusCode writeDataToPlc(Object client, ParameterBean parameterBean) {
         StatusCode statusCode = null;
         try {
+            OpcUaClient opcUaClient = (OpcUaClient) client;
+            if (opcUaClient == null) {
+                log.error("opcUa Invalid client, client is null");
+                throw new IllegalArgumentException("opcUa Invalid client, client is null");
+            }
             NodeId nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getIdentifier());
             Object value = PlcUtil.setValue(parameterBean);
             DataValue dataValue = new DataValue(new Variant(value),null,null);
-            OpcUaClient opcUaClient = (OpcUaClient) client;
             statusCode = opcUaClient.writeValue(nodeId, dataValue).get();
         } catch (Exception e){
             String sw = PlcUtil.printError(e);
@@ -315,17 +319,21 @@ public class OPCUAServiceImpl implements PlcService {
         List<StatusCode> statusCodeList = null;
         try {
             OpcUaClient opcUaClient = (OpcUaClient) client;
+            if (opcUaClient == null) {
+                log.error("opcUa Invalid client, client is null");
+                throw new IllegalArgumentException("opcUa Invalid client, client is null");
+            }
             List<NodeId> nodeIdList = new ArrayList<>();
             List<DataValue> dataValueList = new ArrayList<>();
-            for (ParameterBean parameterBean : parameterBeanList){
-                NodeId nodeId = new NodeId(parameterBean.getNamespace(),parameterBean.getIdentifier());
+            for (ParameterBean parameterBean : parameterBeanList) {
+                NodeId nodeId = new NodeId(parameterBean.getNamespace(), parameterBean.getIdentifier());
                 Object value = PlcUtil.setValue(parameterBean);
                 DataValue dataValue = new DataValue(new Variant(value), null, null);
                 nodeIdList.add(nodeId);
                 dataValueList.add(dataValue);
             }
-            statusCodeList = opcUaClient.writeValues(nodeIdList,dataValueList).get();
-        }catch (Exception e){
+            statusCodeList = opcUaClient.writeValues(nodeIdList, dataValueList).get();
+        } catch (Exception e) {
             String sw = PlcUtil.printError(e);
             log.error("write opcua data error:" + sw);
         }
