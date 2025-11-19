@@ -8,7 +8,7 @@
     </parent>
     <groupId>com.ruhlasmart</groupId>
     <artifactId>communication</artifactId>
-    <version>3.4.0.0</version>
+    <version>3.5.0.0</version>
     <name>communication</name>
     <description>communication</description>
     <properties>
@@ -49,9 +49,9 @@
         </dependency>
 
         <dependency>
-            <groupId>com.github.dathlin</groupId>
+            <groupId>io.github.dathlin</groupId>
             <artifactId>HslCommunication</artifactId>
-            <version>3.3.1</version>
+            <version>3.9.1</version>
         </dependency>
 
         <dependency>
