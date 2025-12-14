@@ -239,6 +239,9 @@ public class Snap7ServiceImpl implements PlcService {
         OperateResult result = null;
         switch (Objects.requireNonNull(DataTypeEnum.getValues(parameterBean.getDataType()))){
             case Int8:
+                dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress();
+                result = siemensS7Net.Write(dbAddress, Byte.parseByte(parameterBean.getValue().toString()));
+                break;
             case Int16:
                 dbAddress = dbAddress + "." + parameterBean.getSnap7StartAddress();
                 result = siemensS7Net.Write(dbAddress, Short.parseShort(parameterBean.getValue().toString()));
