@@ -26,3 +26,8 @@ Thumbs.db
 *.ear
 /target
 /.metadata/
+
+# Project vendored Maven artifacts
+!local-repo/
+!local-repo/**
+!local-repo/**/*.jar
